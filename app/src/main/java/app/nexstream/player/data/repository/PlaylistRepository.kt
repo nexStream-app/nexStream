@@ -1874,7 +1874,6 @@ class PlaylistRepository @Inject constructor(
                 database.channelDao().deleteByPlaylist(playlistId)
                 database.channelDao().insertAll(channels)
                 database.channelGroupDao().pruneStaleMembers()
-                database.programDao().deleteAllPrograms()
                 _isLoadingEPG.value = true
                 _epgProgramCount.value = 0
                 _epgFetchError.value = null
