@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
@@ -35,7 +36,7 @@ import app.nexstream.player.ui.theme.LocalNsAccent
 import app.nexstream.player.ui.theme.LogoMode
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 private val GLASS_NAV_ITEMS = listOf(
@@ -64,7 +65,6 @@ fun GlassTopNav(
 ) {
     val nsTheme = LocalNexStreamTheme.current
     val accent  = LocalNsAccent.current
-    val bgColor = GlassTokens.GlassPanelSolid
 
     val focusRequesters = remember { List(GLASS_NAV_ITEMS.size) { FocusRequester() } }
     val searchFR   = remember { FocusRequester() }
@@ -73,9 +73,9 @@ fun GlassTopNav(
 
     var timeStr by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
-        val fmt = DateTimeFormatter.ofPattern("HH:mm")
+        val fmt = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm")
         while (true) {
-            timeStr = LocalTime.now().format(fmt)
+            timeStr = LocalDateTime.now().format(fmt)
             delay(30_000L)
         }
     }
@@ -87,15 +87,28 @@ fun GlassTopNav(
         try { focusRequesters[idx].requestFocus() } catch (_: Exception) {}
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    // Floating gradient: opaque at top, fades slightly at bottom so it looks like it floats over content
+    val navGradient = Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.0f to Color(0xF2060708),
+            0.6f to Color(0xD8060708),
+            1.0f to Color(0x90060708),
+        )
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .background(navGradient),
+    ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-                .background(bgColor),
+                .fillMaxSize()
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.width(24.dp))
+            Spacer(Modifier.width(20.dp))
 
             // ── Logo ──────────────────────────────────────────────────────────
             if (nsTheme.identity.logoMode == LogoMode.IMAGE && nsTheme.identity.logoUrl != null) {
@@ -104,7 +117,7 @@ fun GlassTopNav(
                     contentDescription = nsTheme.identity.appName,
                     contentScale       = ContentScale.Fit,
                     modifier           = Modifier
-                        .height(32.dp)
+                        .height(30.dp)
                         .padding(end = 16.dp),
                 )
             } else {
@@ -160,7 +173,7 @@ fun GlassTopNav(
             if (timeStr.isNotEmpty()) {
                 Text(
                     text       = timeStr,
-                    fontSize   = 13.sp,
+                    fontSize   = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color      = GlassTokens.TextSecondary,
                     modifier   = Modifier.padding(horizontal = 12.dp),
@@ -171,8 +184,8 @@ fun GlassTopNav(
             var profileFocused by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .padding(end = 24.dp)
-                    .size(36.dp)
+                    .padding(end = 20.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(if (profileFocused) GlassTokens.GlassSmallSolid else Color.Transparent)
                     .border(
@@ -197,17 +210,9 @@ fun GlassTopNav(
                     ) { onProfileClick() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = activeProfileEmoji, fontSize = 18.sp)
+                Text(text = activeProfileEmoji, fontSize = 17.sp)
             }
         }
-
-        // Bottom separator
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(GlassTokens.GlassBorder),
-        )
     }
 }
 

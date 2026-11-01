@@ -1,0 +1,486 @@
+Initialized native services in: C:\Users\admin\.gradle\native
+Initialized jansi services in: C:\Users\admin\.gradle\native
+The client will now receive all logging from the daemon (pid: 25744). The daemon log file: C:\Users\admin\.gradle\daemon\8.13\daemon-25744.out.log
+Starting 6th build in daemon [uptime: 4 hrs 47 mins 22.577 secs, performance: 95%, GC rate: 0.00/s, heap usage: 43% of 2 GiB, non-heap usage: 58% of 512 MiB]
+Using 4 worker leases.
+Now considering [C:\Users\admin\AndroidStudioProjects\NexStream] as hierarchies to watch
+Watching the file system is configured to be enabled if available
+File system watching is active
+Starting Build
+Resolved plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0']
+Settings evaluated using settings file 'C:\Users\admin\AndroidStudioProjects\NexStream\settings.gradle.kts'.
+Using local directory build cache for the root build (location = C:\Users\admin\.gradle\caches\build-cache-1, remove unused entries = after 7 days).
+Projects loaded. Root project using build file 'C:\Users\admin\AndroidStudioProjects\NexStream\build.gradle.kts'.
+Included projects: [root project 'NexStream', project ':app']
+
+> Configure project :
+Evaluating root project 'NexStream' using build file 'C:\Users\admin\AndroidStudioProjects\NexStream\build.gradle.kts'.
+Resolved plugin [id: 'com.android.application', version: '8.13.2', apply: false]
+Resolved plugin [id: 'com.android.library', version: '8.13.2', apply: false]
+Resolved plugin [id: 'org.jetbrains.kotlin.android', version: '1.9.22', apply: false]
+Resolved plugin [id: 'com.google.devtools.ksp', version: '1.9.22-1.0.17', apply: false]
+Resolved plugin [id: 'com.google.dagger.hilt.android', version: '2.51', apply: false]
+Resolved plugin [id: 'com.google.gms.google-services', version: '4.4.0', apply: false]
+
+> Configure project :app
+Evaluating project ':app' using build file 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build.gradle.kts'.
+Resolved plugin [id: 'com.android.application', version: '8.13.2']
+Resolved plugin [id: 'org.jetbrains.kotlin.android', version: '1.9.22']
+Resolved plugin [id: 'com.google.devtools.ksp', version: '1.9.22-1.0.17']
+Resolved plugin [id: 'com.google.dagger.hilt.android', version: '2.51']
+Resolved plugin [id: 'com.google.gms.google-services']
+Using default execution profile
+Using Kotlin Gradle Plugin gradle82 variant
+Invalidating in-memory cache of C:\Users\admin\.gradle\caches\8.13\fileHashes\fileHashes.bin
+Invalidating in-memory cache of C:\Users\admin\.gradle\caches\8.13\fileHashes\resourceHashesCache.bin
+All projects evaluated.
+Task name matched 'assembleRelease'
+Selected primary task 'assembleRelease' from project :
+Tasks to be executed: [task ':app:preBuild', task ':app:preReleaseBuild', task ':app:mergeReleaseJniLibFolders', task ':app:mergeReleaseNativeLibs', task ':app:stripReleaseDebugSymbols', task ':app:extractReleaseNativeSymbolTables', task ':app:mergeReleaseNativeDebugMetadata', task ':app:mergeReleaseArtProfile', task ':app:expandReleaseL8ArtProfileWildcards', task ':app:checkReleaseDuplicateClasses', task ':app:buildKotlinToolingMetadata', task ':app:checkKotlinGradlePluginConfigurationErrors', task ':app:generateReleaseBuildConfig', task ':app:checkReleaseAarMetadata', task ':app:processReleaseNavigationResources', task ':app:compileReleaseNavigationResources', task ':app:generateReleaseResValues', task ':app:processReleaseGoogleServices', task ':app:mapReleaseSourceSetPaths', task ':app:generateReleaseResources', task ':app:mergeReleaseResources', task ':app:packageReleaseResources', task ':app:parseReleaseLocalResources', task ':app:createReleaseCompatibleScreenManifests', task ':app:extractDeepLinksRelease', task ':app:processReleaseMainManifest', task ':app:processReleaseManifest', task ':app:processReleaseManifestForPackage', task ':app:processReleaseResources', task ':app:kspReleaseKotlin', task ':app:compileReleaseKotlin', task ':app:javaPreCompileRelease', task ':app:compileReleaseJavaWithJavac', task ':app:hiltAggregateDepsRelease', task ':app:hiltJavaCompileRelease', task ':app:transformReleaseClassesWithAsm', task ':app:expandReleaseArtProfileWildcards', task ':app:extractProguardFiles', task ':app:mergeReleaseGeneratedProguardFiles', task ':app:processReleaseJavaRes', task ':app:mergeReleaseJavaResource', task ':app:mergeReleaseStartupProfile', task ':app:minifyReleaseWithR8', task ':app:l8DexDesugarLibRelease', task ':app:compileReleaseArtProfile', task ':app:mergeReleaseShaders', task ':app:compileReleaseShaders', task ':app:generateReleaseAssets', task ':app:mergeReleaseAssets', task ':app:compressReleaseAssets', task ':app:extractReleaseVersionControlInfo', task ':app:generateReleaseLintVitalReportModel', task ':app:lintVitalAnalyzeRelease', task ':app:lintVitalReportRelease', task ':app:lintVitalRelease', task ':app:convertShrunkResourcesToBinaryRelease', task ':app:optimizeReleaseResources', task ':app:collectReleaseDependencies', task ':app:sdkReleaseDependencyData', task ':app:validateSigningRelease', task ':app:writeReleaseAppMetadata', task ':app:writeReleaseSigningConfigVersions', task ':app:packageRelease', task ':app:createReleaseApkListingFileRedirect', task ':app:assembleRelease']
+Tasks that were excluded: []
+Resolve mutations for :app:preBuild (Thread[#498,Execution worker,5,main]) started.
+:app:preBuild (Thread[#498,Execution worker,5,main]) started.
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\executionHistory\executionHistory.bin
+
+> Task :app:preBuild UP-TO-DATE
+Skipping task ':app:preBuild' as it has no actions.
+Resolve mutations for :app:preReleaseBuild (Thread[#498,Execution worker,5,main]) started.
+:app:preReleaseBuild (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:preReleaseBuild UP-TO-DATE
+Skipping task ':app:preReleaseBuild' as it has no actions.
+Resolve mutations for :app:mergeReleaseJniLibFolders (Thread[#498,Execution worker,5,main]) started.
+:app:mergeReleaseJniLibFolders (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\buildOutputCleanup\outputFiles.bin
+Caching disabled for task ':app:mergeReleaseJniLibFolders' because:
+  Simple merging task
+Skipping task ':app:mergeReleaseJniLibFolders' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseNativeLibs (Thread[#498,Execution worker,5,main]) started.
+:app:mergeReleaseNativeLibs (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:mergeReleaseNativeLibs UP-TO-DATE
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\fileHashes.bin
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\resourceHashesCache.bin
+Caching disabled for task ':app:mergeReleaseNativeLibs' because:
+  Caching has been disabled for the task
+Skipping task ':app:mergeReleaseNativeLibs' as it is up-to-date.
+Resolve mutations for :app:stripReleaseDebugSymbols (Thread[#498,Execution worker,5,main]) started.
+:app:stripReleaseDebugSymbols (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:stripReleaseDebugSymbols UP-TO-DATE
+Caching disabled for task ':app:stripReleaseDebugSymbols' because:
+  Caching has been disabled for the task
+Skipping task ':app:stripReleaseDebugSymbols' as it is up-to-date.
+Resolve mutations for :app:extractReleaseNativeSymbolTables (Thread[#498,Execution worker,5,main]) started.
+:app:extractReleaseNativeSymbolTables (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:extractReleaseNativeSymbolTables UP-TO-DATE
+Build cache key for task ':app:extractReleaseNativeSymbolTables' is 7fe8a9d257977b0820bb364866a63294
+Skipping task ':app:extractReleaseNativeSymbolTables' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseNativeDebugMetadata (Thread[#498,Execution worker,5,main]) started.
+:app:mergeReleaseNativeDebugMetadata (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+Skipping task ':app:mergeReleaseNativeDebugMetadata' as it has no source files and no previous output files.
+Resolve mutations for :app:mergeReleaseArtProfile (Thread[#498,Execution worker,5,main]) started.
+:app:mergeReleaseArtProfile (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:mergeReleaseArtProfile UP-TO-DATE
+Caching disabled for task ':app:mergeReleaseArtProfile' because:
+  Simple merging task
+Skipping task ':app:mergeReleaseArtProfile' as it is up-to-date.
+Resolve mutations for :app:expandReleaseL8ArtProfileWildcards (Thread[#498,Execution worker,5,main]) started.
+:app:expandReleaseL8ArtProfileWildcards (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:expandReleaseL8ArtProfileWildcards UP-TO-DATE
+Build cache key for task ':app:expandReleaseL8ArtProfileWildcards' is 13754bdf42b0fb2196c3d58fb55782e1
+Skipping task ':app:expandReleaseL8ArtProfileWildcards' as it is up-to-date.
+Resolve mutations for :app:checkReleaseDuplicateClasses (Thread[#498,Execution worker,5,main]) started.
+:app:checkReleaseDuplicateClasses (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:checkReleaseDuplicateClasses UP-TO-DATE
+Caching disabled for task ':app:checkReleaseDuplicateClasses' because:
+  Caching has been disabled for the task
+Skipping task ':app:checkReleaseDuplicateClasses' as it is up-to-date.
+Resolve mutations for :app:buildKotlinToolingMetadata (Thread[#498,Execution worker,5,main]) started.
+:app:buildKotlinToolingMetadata (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+Caching disabled for task ':app:buildKotlinToolingMetadata' because:
+  Caching has been disabled for the task
+Skipping task ':app:buildKotlinToolingMetadata' as it is up-to-date.
+Resolve mutations for :app:checkKotlinGradlePluginConfigurationErrors (Thread[#498,Execution worker,5,main]) started.
+:app:checkKotlinGradlePluginConfigurationErrors (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+Caching disabled for task ':app:checkKotlinGradlePluginConfigurationErrors' because:
+  This task renders reported diagnostics; caching this task will hide diagnostics and obscure issues in the build
+Task ':app:checkKotlinGradlePluginConfigurationErrors' is not up-to-date because:
+  Task has not declared any outputs despite executing actions.
+Resolve mutations for :app:generateReleaseBuildConfig (Thread[#498,Execution worker,5,main]) started.
+:app:generateReleaseBuildConfig (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:generateReleaseBuildConfig UP-TO-DATE
+Build cache key for task ':app:generateReleaseBuildConfig' is 455a55fafba3b7dcffac051be283b2bc
+Skipping task ':app:generateReleaseBuildConfig' as it is up-to-date.
+Resolve mutations for :app:checkReleaseAarMetadata (Thread[#498,Execution worker,5,main]) started.
+:app:checkReleaseAarMetadata (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+Caching disabled for task ':app:checkReleaseAarMetadata' because:
+  Caching has been disabled for the task
+Skipping task ':app:checkReleaseAarMetadata' as it is up-to-date.
+Resolve mutations for :app:processReleaseNavigationResources (Thread[#498,Execution worker,5,main]) started.
+:app:processReleaseNavigationResources (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:processReleaseNavigationResources UP-TO-DATE
+Build cache key for task ':app:processReleaseNavigationResources' is 15954282158914d9a148418b73ac600e
+Skipping task ':app:processReleaseNavigationResources' as it is up-to-date.
+Resolve mutations for :app:compileReleaseNavigationResources (Thread[#498,Execution worker,5,main]) started.
+:app:compileReleaseNavigationResources (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:compileReleaseNavigationResources UP-TO-DATE
+Build cache key for task ':app:compileReleaseNavigationResources' is cb04a119f0e10a38d3a4461329f01aea
+Skipping task ':app:compileReleaseNavigationResources' as it is up-to-date.
+Resolve mutations for :app:generateReleaseResValues (Thread[#498,Execution worker,5,main]) started.
+:app:generateReleaseResValues (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:generateReleaseResValues UP-TO-DATE
+Build cache key for task ':app:generateReleaseResValues' is 5b7e6bec4c1b90e4eb1d72199a4a1c51
+Skipping task ':app:generateReleaseResValues' as it is up-to-date.
+Resolve mutations for :app:processReleaseGoogleServices (Thread[#498,Execution worker,5,main]) started.
+:app:processReleaseGoogleServices (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:processReleaseGoogleServices UP-TO-DATE
+Build cache key for task ':app:processReleaseGoogleServices' is 99830607667bf0cd0d19f0de2016c68b
+Skipping task ':app:processReleaseGoogleServices' as it is up-to-date.
+Resolve mutations for :app:mapReleaseSourceSetPaths (Thread[#498,Execution worker,5,main]) started.
+:app:mapReleaseSourceSetPaths (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+Caching disabled for task ':app:mapReleaseSourceSetPaths' because:
+  Caching has been disabled for the task
+Skipping task ':app:mapReleaseSourceSetPaths' as it is up-to-date.
+Resolve mutations for :app:generateReleaseResources (Thread[#498,Execution worker,5,main]) started.
+:app:generateReleaseResources (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:generateReleaseResources UP-TO-DATE
+Build cache key for task ':app:generateReleaseResources' is 8c31b5cd3f3d1487175347586820bd42
+Skipping task ':app:generateReleaseResources' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseResources (Thread[#498,Execution worker,5,main]) started.
+:app:mergeReleaseResources (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:mergeReleaseResources UP-TO-DATE
+Build cache key for task ':app:mergeReleaseResources' is c33e51f2ac700a6118277e7e11f9fd1c
+Skipping task ':app:mergeReleaseResources' as it is up-to-date.
+Resolve mutations for :app:packageReleaseResources (Thread[#498,Execution worker,5,main]) started.
+:app:packageReleaseResources (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:packageReleaseResources UP-TO-DATE
+Build cache key for task ':app:packageReleaseResources' is be0bb2fe136570f938caaba6f0507174
+Skipping task ':app:packageReleaseResources' as it is up-to-date.
+Resolve mutations for :app:parseReleaseLocalResources (Thread[#498,Execution worker,5,main]) started.
+:app:parseReleaseLocalResources (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+Build cache key for task ':app:parseReleaseLocalResources' is 4b435563d67a66ce8cc4f86f2ac3f22d
+Skipping task ':app:parseReleaseLocalResources' as it is up-to-date.
+Resolve mutations for :app:createReleaseCompatibleScreenManifests (Thread[#498,Execution worker,5,main]) started.
+:app:createReleaseCompatibleScreenManifests (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+Caching disabled for task ':app:createReleaseCompatibleScreenManifests' because:
+  Caching has been disabled for the task
+Skipping task ':app:createReleaseCompatibleScreenManifests' as it is up-to-date.
+Resolve mutations for :app:extractDeepLinksRelease (Thread[#498,Execution worker,5,main]) started.
+:app:extractDeepLinksRelease (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+Build cache key for task ':app:extractDeepLinksRelease' is 9179393f967ced08922fa9a15c2020b2
+Skipping task ':app:extractDeepLinksRelease' as it is up-to-date.
+Resolve mutations for :app:processReleaseMainManifest (Thread[#498,Execution worker,5,main]) started.
+:app:processReleaseMainManifest (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:processReleaseMainManifest UP-TO-DATE
+Build cache key for task ':app:processReleaseMainManifest' is 776ce40865d4b11b67aeb58178bce923
+Skipping task ':app:processReleaseMainManifest' as it is up-to-date.
+Resolve mutations for :app:processReleaseManifest (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:processReleaseManifest (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processReleaseManifest UP-TO-DATE
+Build cache key for task ':app:processReleaseManifest' is f4cceff52866735e68b018c8ee2dd905
+Skipping task ':app:processReleaseManifest' as it is up-to-date.
+Resolve mutations for :app:processReleaseManifestForPackage (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:processReleaseManifestForPackage (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+Custom actions are attached to task ':app:processReleaseManifestForPackage'.
+Build cache key for task ':app:processReleaseManifestForPackage' is 702513e3109a33043b908549bc5a9b39
+Skipping task ':app:processReleaseManifestForPackage' as it is up-to-date.
+Resolve mutations for :app:processReleaseResources (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:processReleaseResources (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processReleaseResources UP-TO-DATE
+Registered task dependencies: app:releaseCompileClasspath
+Skipping misunderstood TO dep string: androidx.compose.ui:ui
+Skipping misunderstood TO dep string: androidx.compose.ui:ui-graphics
+Skipping misunderstood TO dep string: androidx.compose.ui:ui-tooling-preview
+Skipping misunderstood TO dep string: androidx.compose.material3:material3
+Skipping misunderstood TO dep string: androidx.compose.material:material-icons-extended
+Starting dependency analysis
+Build cache key for task ':app:processReleaseResources' is 6eba4e65ae1967081f62c93c7475a669
+Skipping task ':app:processReleaseResources' as it is up-to-date.
+Resolve mutations for :app:kspReleaseKotlin (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:kspReleaseKotlin (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:kspReleaseKotlin UP-TO-DATE
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\release\kotlin', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\release\java', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\main\kotlin', not found
+Registered task dependencies: app:kotlinCompilerClasspath
+Starting dependency analysis
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\release\kotlin', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\release\java', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\main\kotlin', not found
+Build cache key for task ':app:kspReleaseKotlin' is 7a07a0818db34702e4812ae1fabeed3f
+Skipping task ':app:kspReleaseKotlin' as it is up-to-date.
+Resolve mutations for :app:compileReleaseKotlin (Thread[#498,Execution worker,5,main]) started.
+:app:compileReleaseKotlin (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:compileReleaseKotlin UP-TO-DATE
+Registered task dependencies: app:kotlinCompilerPluginClasspathRelease
+Starting dependency analysis
+Build cache key for task ':app:compileReleaseKotlin' is 6c08810e6da37889eacc056635f797d1
+Skipping task ':app:compileReleaseKotlin' as it is up-to-date.
+Resolve mutations for :app:javaPreCompileRelease (Thread[#498,Execution worker,5,main]) started.
+:app:javaPreCompileRelease (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:javaPreCompileRelease UP-TO-DATE
+Registered task dependencies: app:_agp_internal_javaPreCompileRelease_kspClasspath
+Starting dependency analysis
+Build cache key for task ':app:javaPreCompileRelease' is 63119c51900e9b8fc1b75a13044658f5
+Skipping task ':app:javaPreCompileRelease' as it is up-to-date.
+Resolve mutations for :app:compileReleaseJavaWithJavac (Thread[#498,Execution worker,5,main]) started.
+:app:compileReleaseJavaWithJavac (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:compileReleaseJavaWithJavac UP-TO-DATE
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+Custom actions are attached to task ':app:compileReleaseJavaWithJavac'.
+Build cache key for task ':app:compileReleaseJavaWithJavac' is 7eb72810ec0d794bbad2531c22dbaa27
+Skipping task ':app:compileReleaseJavaWithJavac' as it is up-to-date.
+No compile result for :app:compileReleaseJavaWithJavac
+Resolve mutations for :app:hiltAggregateDepsRelease (Thread[#498,Execution worker,5,main]) started.
+:app:hiltAggregateDepsRelease (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:hiltAggregateDepsRelease UP-TO-DATE
+Registered task dependencies: app:hiltCompileOnlyRelease
+Starting dependency analysis
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+Build cache key for task ':app:hiltAggregateDepsRelease' is 8f6e6db2707e512ceda74d7aa58bcafc
+Skipping task ':app:hiltAggregateDepsRelease' as it is up-to-date.
+Resolve mutations for :app:hiltJavaCompileRelease (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:hiltJavaCompileRelease (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:hiltJavaCompileRelease UP-TO-DATE
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+Build cache key for task ':app:hiltJavaCompileRelease' is 801a79c213a4727dedede7355396c472
+Skipping task ':app:hiltJavaCompileRelease' as it is up-to-date.
+No compile result for :app:hiltJavaCompileRelease
+Resolve mutations for :app:transformReleaseClassesWithAsm (Thread[#498,Execution worker,5,main]) started.
+:app:transformReleaseClassesWithAsm (Thread[#498,Execution worker,5,main]) started.
+
+> Task :app:transformReleaseClassesWithAsm UP-TO-DATE
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+Build cache key for task ':app:transformReleaseClassesWithAsm' is 411494a0129e1b43e5988dfb4511c88c
+Skipping task ':app:transformReleaseClassesWithAsm' as it is up-to-date.
+Resolve mutations for :app:expandReleaseArtProfileWildcards (Thread[#498,Execution worker,5,main]) started.
+:app:expandReleaseArtProfileWildcards (Thread[#498,Execution worker,5,main]) started.
+Resolve mutations for :app:extractProguardFiles (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:extractProguardFiles (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:extractProguardFiles UP-TO-DATE
+Caching disabled for task ':app:extractProguardFiles' because:
+  Fast task
+Skipping task ':app:extractProguardFiles' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseGeneratedProguardFiles (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:mergeReleaseGeneratedProguardFiles (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+Caching disabled for task ':app:mergeReleaseGeneratedProguardFiles' because:
+  Simple merging task
+Skipping task ':app:mergeReleaseGeneratedProguardFiles' as it is up-to-date.
+Resolve mutations for :app:processReleaseJavaRes (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:processReleaseJavaRes (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processReleaseJavaRes UP-TO-DATE
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\main\resources', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\release\resources', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\main\resources', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\src\release\resources', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+Caching disabled for task ':app:processReleaseJavaRes' because:
+  Caching has been disabled for the task
+Skipping task ':app:processReleaseJavaRes' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseJavaResource (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:mergeReleaseJavaResource (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:mergeReleaseJavaResource UP-TO-DATE
+Caching disabled for task ':app:mergeReleaseJavaResource' because:
+  Caching has been disabled for the task
+Skipping task ':app:mergeReleaseJavaResource' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseStartupProfile (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:mergeReleaseStartupProfile (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:expandReleaseArtProfileWildcards
+Build cache key for task ':app:expandReleaseArtProfileWildcards' is 5eaab4f2cf5fa2f71f95656a2c4013b7
+Task ':app:expandReleaseArtProfileWildcards' is not up-to-date because:
+  Output property 'expandedArtProfile' file C:\Users\admin\AndroidStudioProjects\NexStream\app\build\intermediates\r8_art_profile\release\expandReleaseArtProfileWildcards\baseline-prof.txt has been removed.
+
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+Caching disabled for task ':app:mergeReleaseStartupProfile' because:
+  Simple merging task
+Skipping task ':app:mergeReleaseStartupProfile' as it is up-to-date.
+Resolve mutations for :app:mergeReleaseShaders (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:mergeReleaseShaders (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:mergeReleaseShaders UP-TO-DATE
+Caching disabled for task ':app:mergeReleaseShaders' because:
+  Simple merging task
+Skipping task ':app:mergeReleaseShaders' as it is up-to-date.
+Resolve mutations for :app:compileReleaseShaders (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:compileReleaseShaders (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:compileReleaseShaders NO-SOURCE
+Skipping task ':app:compileReleaseShaders' as it has no source files and no previous output files.
+Resolve mutations for :app:generateReleaseAssets (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:generateReleaseAssets (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:generateReleaseAssets UP-TO-DATE
+Skipping task ':app:generateReleaseAssets' as it has no actions.
+Resolve mutations for :app:mergeReleaseAssets (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:mergeReleaseAssets (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:mergeReleaseAssets UP-TO-DATE
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\fileHashes.bin
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\resourceHashesCache.bin
+Caching disabled for task ':app:mergeReleaseAssets' because:
+  Simple merging task
+Skipping task ':app:mergeReleaseAssets' as it is up-to-date.
+Resolve mutations for :app:compressReleaseAssets (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:compressReleaseAssets (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:compressReleaseAssets UP-TO-DATE
+Build cache key for task ':app:compressReleaseAssets' is 41eeba7d6ac391321cc8de4ce114d0ec
+Skipping task ':app:compressReleaseAssets' as it is up-to-date.
+Resolve mutations for :app:extractReleaseVersionControlInfo (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:extractReleaseVersionControlInfo (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:extractReleaseVersionControlInfo UP-TO-DATE
+Caching disabled for task ':app:extractReleaseVersionControlInfo' because:
+  Caching has been disabled for the task
+Skipping task ':app:extractReleaseVersionControlInfo' as it is up-to-date.
+Resolve mutations for :app:generateReleaseLintVitalReportModel (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:generateReleaseLintVitalReportModel (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:generateReleaseLintVitalReportModel
+Invalidating in-memory cache of C:\Users\admin\.gradle\caches\journal-1\file-access.bin
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\fileHashes.bin
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\resourceHashesCache.bin
+Caching disabled for task ':app:generateReleaseLintVitalReportModel' because:
+  Caching has been disabled for the task
+Skipping task ':app:generateReleaseLintVitalReportModel' as it is up-to-date.
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\buildOutputCleanup\outputFiles.bin
+
+> Task :app:generateReleaseLintVitalReportModel UP-TO-DATE
+Resolve mutations for :app:lintVitalAnalyzeRelease (Thread[#499,Execution worker Thread 2,5,main]) started.
+:app:lintVitalAnalyzeRelease (Thread[#499,Execution worker Thread 2,5,main]) started.
+
+> Task :app:lintVitalAnalyzeRelease
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\executionHistory\executionHistory.bin
+Invalidating in-memory cache of C:\Users\admin\.gradle\caches\journal-1\file-access.bin
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\fileHashes.bin
+Invalidating in-memory cache of C:\Users\admin\AndroidStudioProjects\NexStream\.gradle\8.13\fileHashes\resourceHashesCache.bin
+Build cache key for task ':app:lintVitalAnalyzeRelease' is ae163b8983b83684dc83e4deeb60b163
+Task ':app:lintVitalAnalyzeRelease' is not up-to-date because:
+  Output property 'partialResultsDirectory' file C:\Users\admin\AndroidStudioProjects\NexStream\app\build\intermediates\lint_vital_partial_results\release\lintVitalAnalyzeRelease\out\lint-resources.xml has been removed.
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\generated\ksp\release\classes', not found
+
+Resolve mutations for :app:collectReleaseDependencies (Thread[#497,included builds,5,main]) started.
+:app:collectReleaseDependencies (Thread[#497,included builds,5,main]) started.
+
+> Task :app:collectReleaseDependencies UP-TO-DATE
+Caching disabled for task ':app:collectReleaseDependencies' because:
+  Caching has been disabled for the task
+Skipping task ':app:collectReleaseDependencies' as it is up-to-date.
+Resolve mutations for :app:sdkReleaseDependencyData (Thread[#497,included builds,5,main]) started.
+:app:sdkReleaseDependencyData (Thread[#497,included builds,5,main]) started.
+
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+Caching disabled for task ':app:sdkReleaseDependencyData' because:
+  Caching has been disabled for the task
+Skipping task ':app:sdkReleaseDependencyData' as it is up-to-date.
+Resolve mutations for :app:validateSigningRelease (Thread[#497,included builds,5,main]) started.
+:app:validateSigningRelease (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:validateSigningRelease UP-TO-DATE
+Caching disabled for task ':app:validateSigningRelease' because:
+  Caching has been disabled for the task
+Skipping task ':app:validateSigningRelease' as it is up-to-date.
+Resolve mutations for :app:writeReleaseAppMetadata (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:writeReleaseAppMetadata (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+Caching disabled for task ':app:writeReleaseAppMetadata' because:
+  Caching has been disabled for the task
+Skipping task ':app:writeReleaseAppMetadata' as it is up-to-date.
+Resolve mutations for :app:writeReleaseSigningConfigVersions (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:writeReleaseSigningConfigVersions (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+Caching disabled for task ':app:writeReleaseSigningConfigVersions' because:
+  Caching has been disabled for the task
+Skipping task ':app:writeReleaseSigningConfigVersions' as it is up-to-date.
+
+> Task :app:lintVitalAnalyzeRelease
+Android Lint: Reusing lint classloader 31.13.2_false
+
+> Task :app:expandReleaseArtProfileWildcards
+Stored cache entry for task ':app:expandReleaseArtProfileWildcards' with cache key 5eaab4f2cf5fa2f71f95656a2c4013b7
+Resolve mutations for :app:minifyReleaseWithR8 (Thread[#500,Execution worker Thread 3,5,main]) started.
+:app:minifyReleaseWithR8 (Thread[#500,Execution worker Thread 3,5,main]) started.
+
+> Task :app:minifyReleaseWithR8
+Invalidating in-memory cache of C:\Users\admin\.gradle\caches\8.13\fileHashes\fileHashes.bin
+Invalidating in-memory cache of C:\Users\admin\.gradle\caches\8.13\fileHashes\resourceHashesCache.bin
+Caching disabled for task ':app:minifyReleaseWithR8' because:
+  Gradle does not know how file 'build\intermediates\shrunk_resources_proto_format\release\minifyReleaseWithR8\output-metadata.json' was created (output property 'resourceShrinkingParams.shrunkResourcesOutputDir'). Task output caching requires exclusive access to output paths to guarantee correctness (i.e. multiple tasks are not allowed to produce output in the same location).
+Task ':app:minifyReleaseWithR8' is not up-to-date because:
+  Value of input property 'resourceShrinkingParams.multiOutputHandler.variantOutputs.$0.versionCode' has changed for task ':app:minifyReleaseWithR8'
+R8 is a new Android code shrinker. If you experience any issues, please file a bug at
+https://issuetracker.google.com, using 'Shrinker (R8)' as component name.
+Current version is: 8.13.19.
+
+file or directory 'C:\Users\admin\AndroidStudioProjects\NexStream\app\build\intermediates\generated_proguard_file\release\mergeReleaseGeneratedProguardFiles\proguard.txt', not found
+
+Received command: Stop[id=ff095287-65f6-4e8d-a196-9c6774073574].
+Daemon is stopping immediately stop command received
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Gradle build daemon has been stopped: stop command received
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+

@@ -36,7 +36,7 @@ interface ChannelDao {
 
     @Query("SELECT * FROM channels WHERE streamUrl = :streamUrl LIMIT 1")
     fun getChannelByStreamUrl(streamUrl: String): Flow<ChannelEntity?>
-    @Query("SELECT groupTitle FROM channels WHERE groupTitle IS NOT NULL AND groupTitle != '' GROUP BY groupTitle ORDER BY MIN(sortIndex) ASC, MIN(rowid) ASC")
+    @Query("SELECT groupTitle FROM channels WHERE groupTitle IS NOT NULL AND groupTitle != '' GROUP BY groupTitle ORDER BY MIN(categoryOrder) ASC, MIN(sortIndex) ASC")
     fun getAllCategories(): Flow<List<String>>
 
     @Query("SELECT groupTitle, COUNT(*) as count FROM channels WHERE groupTitle IS NOT NULL AND groupTitle != '' GROUP BY groupTitle")

@@ -14,6 +14,7 @@ data class ChannelEntity(
     val playlistId: String,
     val isFavourite: Boolean = false,
     val sortIndex: Int = 0,
+    val categoryOrder: Int = 0,       // server-side category position (from getLiveCategories)
     val tvArchive: Int = 0,           // 1 = catch-up supported
     val tvArchiveDuration: Int = 0,   // number of days catch-up available
     val streamId: String? = null      // raw stream_id from Xtream API

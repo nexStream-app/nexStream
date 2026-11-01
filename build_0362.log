@@ -1,0 +1,344 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+Daemon JVM discovery is an incubating feature.
+> Task :app:clean
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:mergeReleaseArtProfile
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseBuildConfig
+> Task :app:stripReleaseDebugSymbols
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:checkReleaseAarMetadata
+> Task :app:processReleaseNavigationResources FROM-CACHE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:generateReleaseResValues FROM-CACHE
+> Task :app:processReleaseGoogleServices FROM-CACHE
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :app:packageReleaseResources
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseManifestForPackage
+> Task :app:processReleaseResources
+> Task :app:kspReleaseKotlin FROM-CACHE
+> Task :app:compileReleaseKotlin
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/MainActivity.kt:267:33 Variable 'activeProfile' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/cast/CastManager.kt:230:21 'resolveService(NsdServiceInfo!, NsdManager.ResolveListener!): Unit' is deprecated. Deprecated in Java
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/cast/CastManager.kt:233:39 'getter for host: InetAddress!' is deprecated. Deprecated in Java
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:101:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:106:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:113:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:120:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:128:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:134:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/local/NexStreamDatabase.kt:246:34 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:860:60 There is more than one label with such a name in this scope
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:907:60 There is more than one label with such a name in this scope
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1107:74 Unnecessary safe call on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1107:89 Elvis operator (?:) always returns the left operand of non-nullable type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1399:65 Unnecessary safe call on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1399:80 Elvis operator (?:) always returns the left operand of non-nullable type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1431:70 Unnecessary safe call on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1431:85 Elvis operator (?:) always returns the left operand of non-nullable type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/repository/PlaylistRepository.kt:1706:68 Parameter 'endTime' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/data/sync/WatchlistSyncManager.kt:115:21 Variable 'idField' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/di/DatabaseModule.kt:21:30 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/di/DatabaseModule.kt:40:30 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/di/DatabaseModule.kt:67:30 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/di/DatabaseModule.kt:73:30 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/di/DatabaseModule.kt:117:30 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/di/DatabaseModule.kt:126:30 The corresponding parameter in the supertype 'Migration' is named 'db'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/license/LicencePreferences.kt:66:21 Condition 'raw != null' is always 'true'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/license/TrialManager.kt:209:72 Type mismatch: inferred type is Nothing? but String was expected
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/service/NexStreamFirebaseService.kt:181:50 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/service/NexStreamFirebaseService.kt:182:50 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ContentActionDialog.kt:190:56 'OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/PosterGridView.kt:471:9 Parameter 'onPrimaryColor' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/PosterGridView.kt:472:9 Parameter 'tertiaryColor' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/PosterGridView.kt:473:9 Parameter 'onTertiaryColor' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:55:5 Parameter 'showMovieCategories' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:56:5 Parameter 'showGuideCategories' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:57:5 Parameter 'showSeriesCategories' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:58:5 Parameter 'showSettingsMenu' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:76:5 Parameter 'onBackToMainMenu' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:78:5 Parameter 'contentActive' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:139:9 Variable 'gTheme' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:368:5 Parameter 'onEnterPanel' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:369:5 Parameter 'onEnterContent' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:376:5 Parameter 'xtreamUsername' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:377:5 Parameter 'xtreamExpiry' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:379:5 Parameter 'trialDaysLeft' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:402:9 Variable 'menuScope' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:617:5 Parameter 'hasSubPanel' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:622:5 Parameter 'onEnterContent' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:633:9 Variable 'gTheme' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:656:9 Variable 'showActiveFocusBorder' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:869:36 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:1271:9 Variable 'itemScale' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:1444:36 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:1500:5 Parameter 'channels' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:1501:5 Parameter 'selectedChannel' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:1502:5 Parameter 'onChannelSelected' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/Sidebar.kt:1571:36 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/TVKeyboard.kt:70:5 Parameter 'onDismiss' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:36:5 Parameter 'railItems' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:88:17 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:89:17 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:90:17 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:107:21 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:108:21 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:109:21 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:110:21 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:111:21 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:122:25 Named arguments in composable function types are deprecated. This will become an error in Kotlin 2.0
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:138:5 Parameter 'isSelected' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/components/ThreePaneLayout.kt:179:5 Parameter 'isActive' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/catchup/CatchUpScreen.kt:276:5 Parameter 'onDateSelect' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/catchup/CatchUpScreen.kt:656:5 Parameter 'isPressed' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/catchup/CatchUpScreen.kt:982:48 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/catchup/CatchUpScreen.kt:1027:60 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/catchup/ModernCatchUpContent.kt:54:9 Variable 'divider' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/catchup/ModernCatchUpContent.kt:173:5 Parameter 'today' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/detail/ModernDetailContent.kt:299:5 Parameter 'surface' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/device/DeviceScreen.kt:137:5 Parameter 'isContentFocused' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/downloads/DownloadsScreen.kt:52:5 Parameter 'onBack' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/downloads/DownloadsScreen.kt:247:5 Parameter 'isDestructive' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/downloads/DownloadsScreen.kt:275:5 Parameter 'focusRequester' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/downloads/DownloadsScreen.kt:400:5 Parameter 'isDestructive' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGGridView.kt:466:48 Parameter 'w' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:104:5 Parameter 'onCategorySelect' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:105:5 Parameter 'onChannelPlay' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:168:5 Parameter 'onDialogOpen' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:176:5 Parameter 'watchlistViewModel' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:239:9 Variable 'playlists' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:879:38 'PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:979:56 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1029:5 Parameter 'onFullScreen' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1113:58 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1266:68 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1267:64 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1394:48 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1413:50 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/EPGScreen.kt:1483:5 Parameter 'isPressed' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/GlassEpgGuide.kt:62:5 Parameter 'isContentFocused' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/GlassGuide.kt:81:1 Annotation 'androidx.media3.common.util.UnstableApi' is not an opt-in requirement marker, therefore its usage in @OptIn is ignored
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/epg/GlassGuide.kt:87:5 Parameter 'onToggleChannelWatchlist' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/GlassHomeScreen.kt:58:5 Parameter 'onPlayerLaunch' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/GlassHomeScreen.kt:72:5 Parameter 'onGoToEpg' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/GlassHomeScreen.kt:74:5 Parameter 'sportsEditTick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:85:5 Parameter 'picksGroups' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:89:5 Parameter 'watchProgressFractions' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:94:5 Parameter 'onContinueWatchingClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:95:5 Parameter 'onPickClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:127:9 Variable 'continueItems' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:660:49 Parameter 'currentUkMinutes' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:669:51 Parameter 'currentUkMinutes' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/home/ModernHomeContent.kt:1286:5 Parameter 'textPrimary' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/GlassTopNav.kt:58:5 Parameter 'activeProfileName' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:128:5 Parameter 'onNavigateToPlayer' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:325:9 Variable 'isReseller' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:647:9 Variable 'extPlayerLiveTv' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1123:5 Parameter 'settingsLabelToRoute' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1751:48 'ExitToApp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ExitToApp
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1754:44 'ExitToApp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ExitToApp
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1772:5 Parameter 'epgPlayerVisible' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1775:5 Parameter 'epgFocusRequest' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1819:5 Parameter 'currentCatchupDuration' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:1872:5 Parameter 'onSearchSeriesClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:2064:36 Unnecessary safe call on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:2489:13 'when' is exhaustive so 'else' is redundant here
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/MainScreen.kt:2655:5 Parameter 'incrSportsEditTick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/ModernCategoryStrip.kt:59:9 Variable 'surface' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/main/ModernTopNav.kt:54:5 Parameter 'activeProfileName' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/GlassDetailsSheet.kt:73:9 Variable 'scope' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/GlassMovieDetailScreen.kt:153:42 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:205:9 Variable 'context' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:612:46 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:612:108 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:639:80 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:644:37 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:648:44 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:750:46 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMovieDetailsDialog.kt:971:5 Parameter 'isPressed' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMoviesContent.kt:48:5 Parameter 'onMovieLongPress' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/ModernMoviesContent.kt:55:9 Variable 'divider' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:387:58 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:392:65 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:397:95 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:398:89 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:400:79 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:403:56 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:407:77 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MovieDetailsDialog.kt:438:59 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:118:5 Parameter 'onBack' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:120:5 Parameter 'restoreIndex' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:121:5 Parameter 'restoreTick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:560:46 Parameter 'streamUrl' is never used, could be renamed to _
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:560:66 Parameter 'name' is never used, could be renamed to _
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:1043:15 This declaration is in a preview state and can be changed in a backwards-incompatible manner with a best-effort migration. Its usage should be marked with '@kotlinx.coroutines.FlowPreview' or '@OptIn(kotlinx.coroutines.FlowPreview::class)' if you accept the drawback of relying on preview API
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/movies/MoviesScreen.kt:1058:24 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/music/MusicScreen.kt:1004:48 'PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/music/MusicScreen.kt:1140:40 'VolumeUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeUp
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/music/MusicScreen.kt:1170:40 'QueueMusic: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.QueueMusic
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/music/MusicScreen.kt:1220:9 Variable 'scope' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/music/MusicViewModel.kt:115:21 Parameter 'newTrack' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/onboarding/OnboardingStyleScreen.kt:319:5 Parameter 'surface' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/picks/PicksScreen.kt:353:5 Parameter 'onDialogOpen' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/picks/PicksScreen.kt:357:5 Parameter 'onToggleWatchlist' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/GlassPlayerBar.kt:78:9 Variable 'onAccent' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/GlassPlayerBar.kt:88:56 'Forward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Forward
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/GlassPlayerBar.kt:91:56 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/GlassPlayerBar.kt:92:56 'ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/MultiScreenPlayerScreen.kt:187:32 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/PlayerScreen.kt:106:1 Annotation 'androidx.media3.common.util.UnstableApi' is not an opt-in requirement marker, therefore its usage in @OptIn is ignored
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/PlayerScreen.kt:144:9 Variable 'licenceKey' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/PlayerScreen.kt:148:9 Variable 'deviceId' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/PlayerScreen.kt:1803:60 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/PlayerScreen.kt:2528:56 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/player/PlayerScreen.kt:2543:1 Annotation 'androidx.media3.common.util.UnstableApi' is not an opt-in requirement marker, therefore its usage in @OptIn is ignored
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/playlist/AddPlaylistScreen.kt:92:68 'FEATURE_TELEVISION: String' is deprecated. Deprecated in Java
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/playlist/AddPlaylistScreen.kt:864:22 Parameter 'deviceId' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/playlist/AddPlaylistScreen.kt:905:63 Parameter 'onPlaylistDetected' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/playlist/GlassAddPlaylist.kt:726:42 Parameter 'i' is never used, could be renamed to _
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/profile/ProfileEditScreen.kt:134:5 Parameter 'firstItemFocusRequester' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/profile/ProfileEditScreen.kt:790:33 Variable 'totalChannels' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/profile/ProfileSettingsScreen.kt:76:5 Parameter 'firstItemFocusRequester' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/profile/ProfileSwitchDialog.kt:369:48 'Backspace: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Backspace
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/recentlywatched/RecentlyWatchedScreen.kt:57:5 Parameter 'onMovieClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/recentlywatched/RecentlyWatchedScreen.kt:58:5 Parameter 'onEpisodeClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/recentlywatched/RecentlyWatchedScreen.kt:133:90 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/ModernSearchContent.kt:417:5 Parameter 'onCastMovieClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/ModernSearchContent.kt:418:5 Parameter 'onCastSeriesClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchScreen.kt:69:5 Parameter 'onSeriesClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchScreen.kt:70:5 Parameter 'onGoToMovie' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchScreen.kt:372:45 Parameter 'startPos' is never used, could be renamed to _
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchScreen.kt:694:5 Parameter 'onCastMovieClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchScreen.kt:695:5 Parameter 'onCastSeriesClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchViewModel.kt:85:14 This declaration is in a preview state and can be changed in a backwards-incompatible manner with a best-effort migration. Its usage should be marked with '@kotlinx.coroutines.FlowPreview' or '@OptIn(kotlinx.coroutines.FlowPreview::class)' if you accept the drawback of relying on preview API
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/search/SearchViewModel.kt:339:17 Condition 'url != null' is always 'true'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/GlassSeriesDetailScreen.kt:184:45 'ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/ModernSeriesContent.kt:59:9 Variable 'divider' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/ModernSeriesContent.kt:419:5 Parameter 'watchedCount' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/ModernSeriesContent.kt:528:5 Parameter 'watchedCount' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:209:9 Variable 'context' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:513:124 The expression is unused
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:514:109 The expression is unused
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:515:91 The expression is unused
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:528:124 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:553:37 The expression is unused
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:555:81 The expression is unused
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:556:41 The expression is unused
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:699:51 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:699:114 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:739:46 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:744:48 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:818:51 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:827:51 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:962:64 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:1013:116 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:1150:80 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesDetailsDialog.kt:1275:5 Parameter 'isPressed' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesScreen.kt:102:5 Parameter 'onBack' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesScreen.kt:104:5 Parameter 'restoreIndex' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesScreen.kt:132:9 Variable 'watchedCounts' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesScreen.kt:265:9 Variable 'lastEpisodesForDialog' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesScreen.kt:266:9 Variable 'lastSeasonsForDialog' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesViewModel.kt:39:15 This declaration is in a preview state and can be changed in a backwards-incompatible manner with a best-effort migration. Its usage should be marked with '@kotlinx.coroutines.FlowPreview' or '@OptIn(kotlinx.coroutines.FlowPreview::class)' if you accept the drawback of relying on preview API
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/series/SeriesViewModel.kt:57:24 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:94:43 Unnecessary safe call on a non-null receiver of type XtreamUserInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:102:58 Unnecessary safe call on a non-null receiver of type XtreamUserInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:104:58 Unnecessary safe call on a non-null receiver of type XtreamUserInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:106:58 Unnecessary safe call on a non-null receiver of type XtreamUserInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:107:58 Unnecessary safe call on a non-null receiver of type XtreamUserInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:108:58 Unnecessary safe call on a non-null receiver of type XtreamUserInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:109:60 Unnecessary safe call on a non-null receiver of type XtreamServerInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:110:60 Unnecessary safe call on a non-null receiver of type XtreamServerInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:111:60 Unnecessary safe call on a non-null receiver of type XtreamServerInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:111:85 Unnecessary safe call on a non-null receiver of type XtreamServerInfo
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/AccountScreen.kt:125:5 Parameter 'firstItemFocusRequester' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/GlassSettings.kt:43:72 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/GlassSettings.kt:66:5 Parameter 'viewModel' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/PlayerSettingsScreen.kt:54:5 Parameter 'onBack' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/PlayerSettingsScreen.kt:218:38 'OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/PlayerSettingsScreen.kt:223:25 Name shadowed: sTheme
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/PlayerSettingsScreen.kt:232:43 'OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/PlayerSettingsScreen.kt:391:5 Parameter 'uiStyle' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsMenuScreen.kt:82:38 'List: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.List
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:99:40 'PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:284:94 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:733:90 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:733:117 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:733:144 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:741:88 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:741:115 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:741:142 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:750:88 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:750:115 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:750:142 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:766:86 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:766:113 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:766:140 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:779:88 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:779:115 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:779:142 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:797:88 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:797:115 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/settings/SettingsScreen.kt:797:142 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/ChannelDetailsDialog.kt:205:55 Unnecessary non-null assertion (!!) on a non-null receiver of type String
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistScreen.kt:69:5 Parameter 'onMovieClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistScreen.kt:70:5 Parameter 'onSeriesClick' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistScreen.kt:237:17 Name shadowed: context
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistScreen.kt:565:13 Name shadowed: context
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistScreen.kt:895:9 Variable 'context' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistViewModel.kt:44:10 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/screens/watchlist/WatchlistViewModel.kt:55:10 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/ui/theme/ThemeParser.kt:80:48 Parameter 'context' is never used
+w: file:///C:/Users/admin/AndroidStudioProjects/NexStream/app/src/main/java/app/nexstream/player/worker/EpgRefreshWorker.kt:80:67 There is more than one label with such a name in this scope
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:hiltAggregateDepsRelease FROM-CACHE
+> Task :app:hiltJavaCompileRelease
+> Task :app:processReleaseJavaRes
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeReleaseJavaResource
+> Task :app:transformReleaseClassesWithAsm
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:l8DexDesugarLibRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 16m 19s
+60 actionable tasks: 48 executed, 10 from cache, 2 up-to-date

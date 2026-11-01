@@ -1,0 +1,94 @@
+﻿
+> Task :app:externalNativeBuildCleanDebug
+Clean ggml-base-armeabi-v7a, nexwhisper-armeabi-v7a, whisper-armeabi-v7a, ggml-cpu-armeabi-v7a, ggml-armeabi-v7a, parakeet-armeabi-v7a
+Clean ggml-base-arm64-v8a, nexwhisper-arm64-v8a, whisper-arm64-v8a, ggml-cpu-arm64-v8a, ggml-arm64-v8a, parakeet-arm64-v8a
+Clean ggml-base-x86_64, nexwhisper-x86_64, whisper-x86_64, ggml-cpu-x86_64, ggml-x86_64, parakeet-x86_64
+
+> Task :app:externalNativeBuildCleanRelease
+Clean ggml-base-armeabi-v7a, nexwhisper-armeabi-v7a, whisper-armeabi-v7a, ggml-cpu-armeabi-v7a, ggml-armeabi-v7a, parakeet-armeabi-v7a
+Clean ggml-base-arm64-v8a, nexwhisper-arm64-v8a, whisper-arm64-v8a, ggml-cpu-arm64-v8a, ggml-arm64-v8a, parakeet-arm64-v8a
+Clean ggml-base-x86_64, nexwhisper-x86_64, whisper-x86_64, ggml-cpu-x86_64, ggml-x86_64, parakeet-x86_64
+
+> Task :app:clean
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :app:buildCMakeRelWithDebInfo[armeabi-v7a]
+C/C++: ninja: Entering directory `C:\Users\admin\AndroidStudioProjects\NexStream\app\.cxx\RelWithDebInfo\2e3j6v2b\armeabi-v7a'
+C/C++: C:/Users/admin/AndroidStudioProjects/NexStream/app/.cxx/RelWithDebInfo/2e3j6v2b/armeabi-v7a/_deps/whisper-src/src/whisper.cpp:3437:80: warning: format specifies type 'long' but the argument has type 'size_t' (aka 'unsigned int') [-Wformat]
+C/C++:  3437 |         WHISPER_LOG_INFO("%s: alignment heads masks size = %ld B\n", __func__, memory_size);
+C/C++:       |                                                            ~~~                 ^~~~~~~~~~~
+C/C++:       |                                                            %zu
+C/C++: C:/Users/admin/AndroidStudioProjects/NexStream/app/.cxx/RelWithDebInfo/2e3j6v2b/armeabi-v7a/_deps/whisper-src/src/whisper.cpp:123:75: note: expanded from macro 'WHISPER_LOG_INFO'
+C/C++:   123 | #define WHISPER_LOG_INFO(...)  whisper_log_internal(GGML_LOG_LEVEL_INFO , __VA_ARGS__)
+C/C++:       |                                                                           ^~~~~~~~~~~
+C/C++: 1 warning generated.
+
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseNativeLibs
+> Task :app:expandReleaseL8ArtProfileWildcards FROM-CACHE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:generateReleaseBuildConfig FROM-CACHE
+> Task :app:checkReleaseAarMetadata
+> Task :app:processReleaseNavigationResources FROM-CACHE
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:stripReleaseDebugSymbols
+> Task :app:generateReleaseResValues FROM-CACHE
+> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :app:processReleaseGoogleServices FROM-CACHE
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :app:mergeReleaseNativeDebugMetadata
+> Task :app:mergeReleaseResources FROM-CACHE
+> Task :app:packageReleaseResources FROM-CACHE
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:processReleaseMainManifest FROM-CACHE
+> Task :app:processReleaseManifest FROM-CACHE
+> Task :app:processReleaseManifestForPackage FROM-CACHE
+> Task :app:processReleaseResources FROM-CACHE
+> Task :app:kspReleaseKotlin FROM-CACHE
+> Task :app:compileReleaseKotlin FROM-CACHE
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:hiltAggregateDepsRelease FROM-CACHE
+> Task :app:hiltJavaCompileRelease
+> Task :app:extractProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:transformReleaseClassesWithAsm
+> Task :app:mergeReleaseJavaResource
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:convertShrunkResourcesToBinaryRelease FROM-CACHE
+> Task :app:optimizeReleaseResources FROM-CACHE
+> Task :app:l8DexDesugarLibRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 11m 18s
+67 actionable tasks: 42 executed, 23 from cache, 2 up-to-date

@@ -393,6 +393,7 @@ class PlaylistRepository @Inject constructor(
 
                 val categories = api.getLiveCategories(username, password)
                 android.util.Log.d("PlaylistRepository", "Fetched ${categories.size} categories")
+                val categoryOrderMap = categories.mapIndexed { idx, cat -> cat.id to idx }.toMap()
 
                 val playlistId = UUID.randomUUID().toString()
                 val playlist = PlaylistEntity(
@@ -428,6 +429,7 @@ class PlaylistRepository @Inject constructor(
                             epgChannelId = stream.epgChannelId,
                             playlistId = playlistId,
                             sortIndex = streamIndex,
+                            categoryOrder = categoryOrderMap[stream.categoryId] ?: Int.MAX_VALUE,
                             tvArchive = stream.tvArchive,
                             tvArchiveDuration = stream.tvArchiveDuration,
                             streamId = stream.streamId.toString()
@@ -1854,6 +1856,7 @@ class PlaylistRepository @Inject constructor(
 
                 val streams = api.getLiveStreams(username, password)
                 val categories = api.getLiveCategories(username, password)
+                val categoryOrderMap = categories.mapIndexed { idx, cat -> cat.id to idx }.toMap()
 
                 val channels = streams.mapIndexed { index, stream ->
                     ChannelEntity(
@@ -1865,6 +1868,7 @@ class PlaylistRepository @Inject constructor(
                         epgChannelId = stream.epgChannelId,
                         playlistId = playlistId,
                         sortIndex = index,
+                        categoryOrder = categoryOrderMap[stream.categoryId] ?: Int.MAX_VALUE,
                         tvArchive = stream.tvArchive,
                         tvArchiveDuration = stream.tvArchiveDuration,
                         streamId = stream.streamId.toString()
