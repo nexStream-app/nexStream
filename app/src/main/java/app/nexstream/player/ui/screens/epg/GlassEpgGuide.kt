@@ -215,11 +215,18 @@ fun GlassEpgGuide(
         }
     }
 
-    var focusedGroup   by remember { mutableStateOf<EpgChannelGroup?>(null) }
-    var focusedProgram by remember { mutableStateOf<ProgramEntity?>(null) }
+    var focusedGroup      by remember { mutableStateOf<EpgChannelGroup?>(null) }
+    var focusedProgram    by remember { mutableStateOf<ProgramEntity?>(null) }
+    var tmdbArtworkUrl    by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(channelGroups) {
         if (focusedGroup == null && channelGroups.isNotEmpty()) focusedGroup = channelGroups.first()
+    }
+    // Non-blocking TMDB/OMDb lookup whenever the focused programme changes
+    LaunchedEffect(focusedProgram?.title) {
+        tmdbArtworkUrl = null
+        val title = focusedProgram?.title?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        try { tmdbArtworkUrl = viewModel.getProgramTmdbData(title, false).posterUrl } catch (_: Exception) {}
     }
     LaunchedEffect(focusedGroup, programsMap) {
         val ch = focusedGroup?.variants?.first() ?: return@LaunchedEffect
@@ -302,19 +309,22 @@ fun GlassEpgGuide(
                 }
             }
 
-            val heroUrl = focusedProgram?.icon?.takeIf { it.isNotEmpty() }
-                ?: focusedGroup?.variants?.first()?.logoUrl?.takeIf { it.isNotEmpty() }
+            // Image priority: TMDB artwork → channel logo → EPG programme icon
+            val channelLogoUrl = focusedGroup?.variants?.first()?.logoUrl?.takeIf { it.isNotEmpty() }
+            val epgIconUrl     = focusedProgram?.icon?.takeIf { it.isNotEmpty() }
+            val heroUrl        = tmdbArtworkUrl ?: channelLogoUrl ?: epgIconUrl
             if (heroUrl != null) {
                 Spacer(Modifier.width(24.dp))
+                val isTmdbArt = heroUrl == tmdbArtworkUrl
                 AsyncImage(
                     model              = heroUrl,
                     contentDescription = null,
-                    contentScale       = ContentScale.Crop,
+                    contentScale       = if (isTmdbArt) ContentScale.Crop else ContentScale.Fit,
                     modifier           = Modifier
-                        .height(64.dp)
-                        .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(EpgChannelBg),
+                        .height(80.dp)
+                        .width(if (isTmdbArt) 142.dp else 120.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF0A0806)),
                 )
             }
         }
