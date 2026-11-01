@@ -42,6 +42,7 @@ import app.nexstream.player.ui.theme.ThemeMode
 import app.nexstream.player.ui.theme.UiStyle
 import app.nexstream.player.ui.screens.settings.SettingsToggle
 import app.nexstream.player.ui.theme.getAspectRatioFlow
+import app.nexstream.player.ui.theme.getCondenseEpgChannelsFlow
 import app.nexstream.player.ui.theme.getEpgMiniPlayerFlow
 import app.nexstream.player.ui.theme.getFontScaleFlow
 import app.nexstream.player.ui.theme.getFontWeightFlow
@@ -73,7 +74,8 @@ fun AppearanceScreen(
     val tvAspectRatio      by context.getAspectRatioFlow(AspectRatioType.TV).collectAsState(initial = AspectRatio.FILL)
     val movieAspectRatio by context.getAspectRatioFlow(AspectRatioType.MOVIE).collectAsState(initial = AspectRatio.FIT)
     val seriesAspectRatio by context.getAspectRatioFlow(AspectRatioType.SERIES).collectAsState(initial = AspectRatio.FIT)
-    val epgMiniPlayer      by context.getEpgMiniPlayerFlow().collectAsState(initial = true)
+    val epgMiniPlayer          by context.getEpgMiniPlayerFlow().collectAsState(initial = true)
+    val condenseEpgChannels    by context.getCondenseEpgChannelsFlow().collectAsState(initial = true)
     val keyboardFontScale  by context.getKeyboardFontScaleFlow().collectAsState(initial = 1.4f)
     val keyboardBold       by context.getKeyboardBoldFlow().collectAsState(initial = true)
 
@@ -640,6 +642,17 @@ fun AppearanceScreen(
                         checked = epgMiniPlayer,
                         uiStyle = uiStyle,
                         onToggle = { scope.launch { viewModel.saveEpgMiniPlayer(!epgMiniPlayer) } }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+                    SettingsToggle(
+                        label = "Condense Guide Channels",
+                        description = "Merges consecutive channels that differ only by quality (FHD / HD / SD) into a single row with selectable quality chips.",
+                        checked = condenseEpgChannels,
+                        uiStyle = uiStyle,
+                        onToggle = { scope.launch { viewModel.saveCondenseEpgChannels(!condenseEpgChannels) } }
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 8.dp),

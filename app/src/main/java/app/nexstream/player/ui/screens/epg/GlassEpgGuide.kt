@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.nexstream.player.data.local.entity.ChannelEntity
 import app.nexstream.player.data.local.entity.ProgramEntity
+import androidx.compose.ui.platform.LocalContext
 import app.nexstream.player.ui.components.GlasCategoryPills
+import app.nexstream.player.ui.theme.getCondenseEpgChannelsFlow
 import app.nexstream.player.ui.screens.main.MainScreenViewModel
 import app.nexstream.player.ui.theme.GlassTokens
 import coil.compose.AsyncImage
@@ -57,10 +59,11 @@ private val EpgFocusBorder = Color(0xFFD4C5A8)
 
 // ── Channel quality grouping ──────────────────────────────────────────────────
 
-// Handles pipe-separated format:  "BBC One | FHD |"  "ITV1 | HD |"
-private val PIPE_QUALITY_RE = Regex(
-    """\s*\|\s*(4K|UHD|2160[Pp]?|FHD|1080[Pp]?|HD|720[Pp]?|576[Pp]?|480[Pp]?|SD)\s*\|?\s*$""",
-    setOf(RegexOption.IGNORE_CASE)
+private val QUALITY_RANK = mapOf(
+    "4K" to 6, "UHD" to 6, "2160P" to 6,
+    "FHD" to 5, "1080P" to 5,
+    "HD" to 4, "720P" to 4,
+    "576P" to 3, "480P" to 2, "SD" to 1
 )
 
 // Handles suffix format:  "BBC One FHD"  "ITV.HD"  "Channel4-SD"
@@ -69,19 +72,25 @@ private val SUFFIX_QUALITY_RE = Regex(
     setOf(RegexOption.IGNORE_CASE)
 )
 
-private val QUALITY_RANK = mapOf(
-    "4K" to 6, "UHD" to 6, "2160P" to 6,
-    "FHD" to 5, "1080P" to 5,
-    "HD" to 4, "720P" to 4,
-    "576P" to 3, "480P" to 2, "SD" to 1
-)
+// Split on "|" and check whether the last non-empty segment is a quality label.
+// This handles "BBC One | FHD |", "BBC One | FHD", "BBC One|HD|" etc. reliably
+// without any regex anchoring issues.
+private fun pipeQualityTag(name: String): String? {
+    val parts = name.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+    if (parts.size < 2) return null
+    val last = parts.last().uppercase()
+    return if (QUALITY_RANK.containsKey(last)) last else null
+}
 
 private fun channelQualityTag(name: String): String? =
-    PIPE_QUALITY_RE.find(name)?.groupValues?.getOrNull(1)?.uppercase()
+    pipeQualityTag(name)
         ?: SUFFIX_QUALITY_RE.find(name)?.groupValues?.getOrNull(1)?.uppercase()
 
 private fun channelBaseName(name: String): String {
-    PIPE_QUALITY_RE.find(name)?.let { return name.substring(0, it.range.first).trim() }
+    val pipeParts = name.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+    if (pipeParts.size >= 2 && QUALITY_RANK.containsKey(pipeParts.last().uppercase())) {
+        return pipeParts.first()
+    }
     return SUFFIX_QUALITY_RE.replace(name, "").trim()
 }
 
@@ -121,9 +130,11 @@ fun GlassEpgGuide(
     mainViewModel: MainScreenViewModel = hiltViewModel(),
     viewModel: EPGViewModel = hiltViewModel(),
 ) {
+    val context     = LocalContext.current
     val allChannels by mainViewModel.allChannels.collectAsState()
     val programsMap by viewModel.programsMap.collectAsState()
     val blockedCats by viewModel.profileManager.blockedTvCategories.collectAsState()
+    val condense    by context.getCondenseEpgChannelsFlow().collectAsState(initial = true)
     val scope       = rememberCoroutineScope()
     val density     = LocalDensity.current
 
@@ -140,36 +151,42 @@ fun GlassEpgGuide(
     }
 
     // Group consecutive channels that share a base name and have quality tags
-    val channelGroups = remember(channels) {
-        val result = mutableListOf<EpgChannelGroup>()
-        var i = 0
-        while (i < channels.size) {
-            val current  = channels[i]
-            val baseName = channelBaseName(current.name)
-            val hasQual  = channelQualityTag(current.name) != null
-            if (hasQual) {
-                val group = mutableListOf(current)
-                var j = i + 1
-                while (j < channels.size) {
-                    val next = channels[j]
-                    if (channelBaseName(next.name) == baseName && channelQualityTag(next.name) != null) {
-                        group.add(next); j++
-                    } else break
-                }
-                result.add(EpgChannelGroup(
-                    baseName = baseName.ifBlank { current.name },
-                    variants = group.sortedByDescending { qualityRank(it.name) },
-                ))
-                i = j
-            } else {
-                result.add(EpgChannelGroup(
-                    baseName = baseName.ifBlank { current.name },
-                    variants = listOf(current),
-                ))
-                i++
+    val channelGroups = remember(channels, condense) {
+        if (!condense) {
+            channels.map { ch ->
+                EpgChannelGroup(baseName = channelBaseName(ch.name).ifBlank { ch.name }, variants = listOf(ch))
             }
+        } else {
+            val result = mutableListOf<EpgChannelGroup>()
+            var i = 0
+            while (i < channels.size) {
+                val current  = channels[i]
+                val baseName = channelBaseName(current.name)
+                val hasQual  = channelQualityTag(current.name) != null
+                if (hasQual) {
+                    val group = mutableListOf(current)
+                    var j = i + 1
+                    while (j < channels.size) {
+                        val next = channels[j]
+                        if (channelBaseName(next.name) == baseName && channelQualityTag(next.name) != null) {
+                            group.add(next); j++
+                        } else break
+                    }
+                    result.add(EpgChannelGroup(
+                        baseName = baseName.ifBlank { current.name },
+                        variants = group.sortedByDescending { qualityRank(it.name) },
+                    ))
+                    i = j
+                } else {
+                    result.add(EpgChannelGroup(
+                        baseName = baseName.ifBlank { current.name },
+                        variants = listOf(current),
+                    ))
+                    i++
+                }
+            }
+            result
         }
-        result
     }
 
     // Selected quality variant per group (baseName → variantIndex)

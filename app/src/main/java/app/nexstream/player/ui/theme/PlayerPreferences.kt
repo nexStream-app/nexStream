@@ -19,7 +19,8 @@ private val KEY_CLOUD_SYNC_ENABLED   = booleanPreferencesKey("cloud_sync_enabled
 private val KEY_AUTO_UPDATE_ENABLED  = booleanPreferencesKey("auto_update_enabled")
 private val KEY_DOWNLOADS_LOCATION   = stringPreferencesKey("downloads_location")
 private val KEY_DEDUPLICATE_CONTENT  = booleanPreferencesKey("deduplicate_content")
-private val KEY_EPG_MINI_PLAYER      = booleanPreferencesKey("epg_mini_player")
+private val KEY_EPG_MINI_PLAYER         = booleanPreferencesKey("epg_mini_player")
+private val KEY_CONDENSE_EPG_CHANNELS   = booleanPreferencesKey("condense_epg_channels")
 
 fun Context.getAutoFrameRateFlow(): Flow<Boolean> =
     playerPrefsDataStore.data.map { it[KEY_AUTO_FRAME_RATE] ?: true }
@@ -68,6 +69,13 @@ fun Context.getEpgMiniPlayerFlow(): Flow<Boolean> =
 
 suspend fun Context.saveEpgMiniPlayer(enabled: Boolean) {
     playerPrefsDataStore.edit { it[KEY_EPG_MINI_PLAYER] = enabled }
+}
+
+fun Context.getCondenseEpgChannelsFlow(): Flow<Boolean> =
+    playerPrefsDataStore.data.map { it[KEY_CONDENSE_EPG_CHANNELS] ?: true }
+
+suspend fun Context.saveCondenseEpgChannels(enabled: Boolean) {
+    playerPrefsDataStore.edit { it[KEY_CONDENSE_EPG_CHANNELS] = enabled }
 }
 
 private val KEY_KEYBOARD_FONT_SCALE      = floatPreferencesKey("keyboard_font_scale")

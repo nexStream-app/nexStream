@@ -12,6 +12,7 @@ import app.nexstream.player.ui.theme.AspectRatioType
 import app.nexstream.player.ui.theme.ThemeMode
 import app.nexstream.player.ui.theme.UiStyle
 import app.nexstream.player.ui.theme.saveAspectRatio
+import app.nexstream.player.ui.theme.saveCondenseEpgChannels
 import app.nexstream.player.ui.theme.saveEpgMiniPlayer
 import app.nexstream.player.ui.theme.saveFontScale
 import app.nexstream.player.ui.theme.saveFontWeight
@@ -62,6 +63,11 @@ class AppearanceViewModel @Inject constructor(
     fun saveEpgMiniPlayer(enabled: Boolean) = viewModelScope.launch {
         context.saveEpgMiniPlayer(enabled)
         updateDb { copy(epgMiniPlayer = enabled) }
+    }
+
+    fun saveCondenseEpgChannels(enabled: Boolean) = viewModelScope.launch {
+        context.saveCondenseEpgChannels(enabled)
+        updateDb { copy(condenseEpgChannels = enabled) }
     }
 
     fun saveUiStyle(style: UiStyle) = viewModelScope.launch {

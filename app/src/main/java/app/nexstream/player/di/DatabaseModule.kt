@@ -186,7 +186,8 @@ object DatabaseModule {
                 NexStreamDatabase.MIGRATION_37_38,
                 NexStreamDatabase.MIGRATION_38_39,
                 NexStreamDatabase.MIGRATION_39_40,
-                NexStreamDatabase.MIGRATION_40_41
+                NexStreamDatabase.MIGRATION_40_41,
+                NexStreamDatabase.MIGRATION_41_42
             )
             .build()
     }
