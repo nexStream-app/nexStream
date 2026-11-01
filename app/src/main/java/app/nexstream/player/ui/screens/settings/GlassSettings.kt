@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +31,7 @@ import app.nexstream.player.ui.screens.appearance.AppearanceScreen
 import app.nexstream.player.ui.screens.appearance.AppearanceViewModel
 import app.nexstream.player.ui.screens.main.AppRoute
 import app.nexstream.player.ui.theme.GlassTokens
+import app.nexstream.player.ui.theme.LocalNsAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -65,6 +68,7 @@ fun GlassSettings(
     isRefreshingSports: Boolean = false,
     viewModel: AppearanceViewModel = hiltViewModel(),
 ) {
+    val accent = LocalNsAccent.current
     val scope = rememberCoroutineScope()
     val sectionFRs = remember { settingsSections.map { FocusRequester() } }
     val initialIndex = settingsSections.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
@@ -134,11 +138,36 @@ fun GlassSettings(
             }
         }
 
-        // ── Right content panel ─────────────────────────────────────────────────
+        // ── Right content panel — Glass dark theme ──────────────────────────────
+        MaterialTheme(
+            colorScheme = darkColorScheme(
+                background        = Color(0xFF07080A),
+                surface           = Color(0xFF0F1218),
+                surfaceVariant    = Color(0xFF383D4F),   // at 40% alpha over bg → ~#1A1D26
+                onSurface         = GlassTokens.TextPrimary,
+                onSurfaceVariant  = GlassTokens.TextSecondary,
+                primary           = accent,
+                onPrimary         = Color(0xFF07080A),
+                primaryContainer  = Color(0xFF1C1F2A),
+                onPrimaryContainer = accent,
+                secondary         = accent,
+                onSecondary       = Color(0xFF07080A),
+                secondaryContainer = Color(0xFF1C1F2A),
+                onSecondaryContainer = GlassTokens.TextPrimary,
+                outline           = GlassTokens.GlassBorder,
+                outlineVariant    = Color.White.copy(alpha = 0.06f),
+                error             = Color(0xFFF2555A),
+                onError           = Color.White,
+                scrim             = Color(0xFF000000).copy(alpha = 0.6f),
+            ),
+            typography = MaterialTheme.typography,
+            shapes     = MaterialTheme.shapes,
+        ) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .background(Color(0xFF07080A)),
         ) {
             when (currentRoute) {
                 AppRoute.SettingsAppearance -> AppearanceScreen(
@@ -200,6 +229,7 @@ fun GlassSettings(
                 )
             }
         }
+        } // MaterialTheme
     }
 }
 
