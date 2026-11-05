@@ -491,6 +491,10 @@ fun PlayerScreen(
                                 .setPreferredAudioLanguage("en")
                                 .setTunnelingEnabled(false)
                                 .setMaxAudioChannelCount(2)
+                                // Force-select video even when no decoder claims support (e.g. video/divx
+                                // on Nokia). Combined with EXTENSION_RENDERER_MODE_ON + decoder fallback,
+                                // the FFmpeg extension will attempt the track rather than skipping it.
+                                .setExceedRendererCapabilitiesIfNecessary(true)
                                 .build()
                         )
                     }
