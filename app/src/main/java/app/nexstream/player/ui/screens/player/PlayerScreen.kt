@@ -387,8 +387,7 @@ fun PlayerScreen(
                     allowedJoiningTimeMs: Long,
                     out: ArrayList<androidx.media3.exoplayer.Renderer>
                 ) {
-                    // Add DivX-aware FFmpeg renderer before the standard ones so it wins
-                    // FORMAT_UNSUPPORTED_TYPE for video/divx that the stock FfmpegVideoRenderer misses.
+                    android.util.Log.d("nexDivX", "buildVideoRenderers called — adding DivXCompatVideoRenderer")
                     out.add(DivXCompatVideoRenderer(allowedJoiningTimeMs, eventHandler, eventListener, 50))
                     super.buildVideoRenderers(context, extensionRendererMode, mediaCodecSelector,
                         enableDecoderFallback, eventHandler, eventListener, allowedJoiningTimeMs, out)
