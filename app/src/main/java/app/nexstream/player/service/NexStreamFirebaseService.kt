@@ -23,7 +23,9 @@ import app.nexstream.player.ui.theme.ThemeManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import javax.inject.Inject
@@ -46,6 +48,12 @@ class NexStreamFirebaseService : FirebaseMessagingService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // Debounce jobs — coalesce rapid FCM bursts (e.g. server sending one message per item
+    // during a pushAllToServer) into a single sync operation.
+    private var watchlistSyncJob: Job? = null
+    private var recentlySyncJob: Job? = null
+    private var progressSyncJob: Job? = null
+
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         Log.d("FCM", "Message received: ${message.data}")
@@ -64,24 +72,30 @@ class NexStreamFirebaseService : FirebaseMessagingService() {
                 }
             }
             "watchlist_sync" -> {
-                scope.launch {
+                watchlistSyncJob?.cancel()
+                watchlistSyncJob = scope.launch {
+                    delay(5_000)
                     val pid = profileManager.activeProfile.value?.id ?: return@launch
                     watchlistSyncManager.syncFromServer(pid)
-                    Log.d("FCM", "Watchlist sync triggered for profile $pid")
+                    Log.d("FCM", "Watchlist sync triggered for profile $pid (debounced)")
                 }
             }
             "recently_watched_sync" -> {
-                scope.launch {
+                recentlySyncJob?.cancel()
+                recentlySyncJob = scope.launch {
+                    delay(5_000)
                     val pid = profileManager.activeProfile.value?.id ?: return@launch
                     recentlySyncManager.syncFromServer(pid)
-                    Log.d("FCM", "Recently watched sync triggered for profile $pid")
+                    Log.d("FCM", "Recently watched sync triggered for profile $pid (debounced)")
                 }
             }
             "progress_sync" -> {
-                scope.launch {
+                progressSyncJob?.cancel()
+                progressSyncJob = scope.launch {
+                    delay(5_000)
                     val pid = profileManager.activeProfile.value?.id ?: return@launch
                     progressSyncManager.pullFromServer(pid)
-                    Log.d("FCM", "Progress sync triggered for profile $pid")
+                    Log.d("FCM", "Progress sync triggered for profile $pid (debounced)")
                 }
             }
             "channel_group_sync" -> {

@@ -19,6 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +35,7 @@ class WatchlistSyncManager @Inject constructor(
 ) {
     private val tag = "WatchlistSync"
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val syncFromServerMutex = Mutex()
 
     // Fire-and-forget push variants — survive ViewModel teardown because they run on
     // the singleton's own scope rather than the calling ViewModel's viewModelScope.
@@ -98,6 +101,11 @@ class WatchlistSyncManager @Inject constructor(
     }
 
     suspend fun syncFromServer(profileId: String) = withContext(Dispatchers.IO) {
+        if (!syncFromServerMutex.tryLock()) {
+            Log.d(tag, "syncFromServer: already running, skipping for profile=$profileId")
+            return@withContext
+        }
+        try {
         Log.i(tag, "syncFromServer: starting for profileId=$profileId")
         val cloudEnabled = context.getCloudSyncEnabledFlow().first()
         if (!cloudEnabled) { Log.w(tag, "syncFromServer: cloud sync DISABLED — skipping"); return@withContext }
@@ -172,6 +180,9 @@ class WatchlistSyncManager @Inject constructor(
             Log.e(tag, "syncFromServer: EXCEPTION ${e.javaClass.simpleName}: ${e.message}", e)
         }
         Log.i(tag, "syncFromServer: complete")
+        } finally {
+            syncFromServerMutex.unlock()
+        }
     }
 
     suspend fun pushAdd(item: WatchlistEntity) = withContext(Dispatchers.IO) {
