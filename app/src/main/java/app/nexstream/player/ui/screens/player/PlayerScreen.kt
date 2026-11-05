@@ -377,6 +377,23 @@ fun PlayerScreen(
     if (isAndroidTV) {
         DisposableEffect(channelUrl, smartBuffer) {
             val renderersFactory = object : androidx.media3.exoplayer.DefaultRenderersFactory(context) {
+                override fun buildVideoRenderers(
+                    context: android.content.Context,
+                    extensionRendererMode: Int,
+                    mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector,
+                    enableDecoderFallback: Boolean,
+                    eventHandler: android.os.Handler,
+                    eventListener: androidx.media3.exoplayer.video.VideoRendererEventListener,
+                    allowedJoiningTimeMs: Long,
+                    out: ArrayList<androidx.media3.exoplayer.Renderer>
+                ) {
+                    // Add DivX-aware FFmpeg renderer before the standard ones so it wins
+                    // FORMAT_UNSUPPORTED_TYPE for video/divx that the stock FfmpegVideoRenderer misses.
+                    out.add(DivXCompatVideoRenderer(allowedJoiningTimeMs, eventHandler, eventListener, 50))
+                    super.buildVideoRenderers(context, extensionRendererMode, mediaCodecSelector,
+                        enableDecoderFallback, eventHandler, eventListener, allowedJoiningTimeMs, out)
+                }
+
                 override fun buildAudioSink(
                     context: android.content.Context,
                     enableFloatOutput: Boolean,
@@ -491,10 +508,6 @@ fun PlayerScreen(
                                 .setPreferredAudioLanguage("en")
                                 .setTunnelingEnabled(false)
                                 .setMaxAudioChannelCount(2)
-                                // Force-select video even when no decoder claims support (e.g. video/divx
-                                // on Nokia). Combined with EXTENSION_RENDERER_MODE_ON + decoder fallback,
-                                // the FFmpeg extension will attempt the track rather than skipping it.
-                                .setExceedRendererCapabilitiesIfNecessary(true)
                                 .build()
                         )
                     }
