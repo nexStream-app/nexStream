@@ -516,14 +516,26 @@ fun PlayerScreen(
                         val tracks = exoPlayer.currentTracks
                         for (i in 0 until tracks.groups.size) {
                             val group = tracks.groups[i]
-                            if (group.type == C.TRACK_TYPE_AUDIO) {
-                                for (j in 0 until group.length) {
-                                    val format = group.getTrackFormat(j)
-                                    android.util.Log.d("nexTrack",
-                                        "Track $i/$j: mime=${format.sampleMimeType} " +
-                                                "ch=${format.channelCount} sr=${format.sampleRate} " +
-                                                "supported=${group.isTrackSupported(j)} " +
-                                                "selected=${group.isTrackSelected(j)}")
+                            when (group.type) {
+                                C.TRACK_TYPE_VIDEO -> {
+                                    for (j in 0 until group.length) {
+                                        val format = group.getTrackFormat(j)
+                                        android.util.Log.d("nexTrack",
+                                            "Video $i/$j: mime=${format.sampleMimeType} " +
+                                                    "${format.width}x${format.height} " +
+                                                    "supported=${group.isTrackSupported(j)} " +
+                                                    "selected=${group.isTrackSelected(j)}")
+                                    }
+                                }
+                                C.TRACK_TYPE_AUDIO -> {
+                                    for (j in 0 until group.length) {
+                                        val format = group.getTrackFormat(j)
+                                        android.util.Log.d("nexTrack",
+                                            "Audio $i/$j: mime=${format.sampleMimeType} " +
+                                                    "ch=${format.channelCount} sr=${format.sampleRate} " +
+                                                    "supported=${group.isTrackSupported(j)} " +
+                                                    "selected=${group.isTrackSelected(j)}")
+                                    }
                                 }
                             }
                         }

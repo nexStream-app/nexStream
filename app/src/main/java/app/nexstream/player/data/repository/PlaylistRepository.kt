@@ -1575,43 +1575,6 @@ class PlaylistRepository @Inject constructor(
             }
         }
 
-        val nowMs = System.currentTimeMillis()
-        val midnight = nowMs - (nowMs % (24L * 60 * 60 * 1000L))
-
-        val gapFillers = mutableListOf<ProgramEntity>()
-        val channelIds = database.channelDao().getAllChannels().first().mapNotNull {
-            it.epgChannelId?.takeIf { id -> id.isNotEmpty() }
-        }
-
-        channelIds.forEach { channelId ->
-            val firstProgram = database.programDao()
-                .getProgramsForChannel(channelId, midnight)
-                .first()
-                .firstOrNull()
-
-            if (firstProgram != null && firstProgram.startTime > midnight) {
-                var cursor = midnight
-                while (cursor < firstProgram.startTime) {
-                    val end = minOf(cursor + 60 * 60 * 1000L, firstProgram.startTime)
-                    gapFillers.add(ProgramEntity(
-                        id = "gap-fill-$channelId-$cursor",
-                        channelId = channelId,
-                        title = "No Information Provided",
-                        description = null,
-                        startTime = cursor,
-                        endTime = end,
-                        category = null,
-                        icon = null
-                    ))
-                    cursor = end
-                }
-            }
-        }
-
-        if (gapFillers.isNotEmpty()) {
-            database.programDao().insertAll(gapFillers)
-            android.util.Log.d("EPG_DEBUG", "Inserted ${gapFillers.size} gap-filler programmes")
-        }
     }
 
     private fun decodeCfEmail(encoded: String): String =
