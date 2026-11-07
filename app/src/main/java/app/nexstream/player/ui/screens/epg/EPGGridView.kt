@@ -21,6 +21,14 @@ import kotlin.math.abs
 import androidx.compose.ui.graphics.toArgb
 import app.nexstream.player.ui.theme.NexStreamEpgColors
 
+private val EPG_QUALITY_TAGS = setOf(
+    "4K", "UHD", "2160P", "FHD", "1080P", "HD", "720P", "576P", "480P", "SD"
+)
+private val EPG_SUFFIX_QUALITY_RE = Regex(
+    """[\s._\-(\[](4K|UHD|2160[Pp]?|FHD|1080[Pp]?|HD|720[Pp]?|576[Pp]?|480[Pp]?|SD)[\s.)_\]\-]*$""",
+    setOf(RegexOption.IGNORE_CASE)
+)
+
 private const val CHANNEL_COL_DP   = 120f
 private const val ROW_HEIGHT_DP    = 62f
 private const val HEADER_HEIGHT_DP = 56f
@@ -901,13 +909,11 @@ class EPGGridView @JvmOverloads constructor(
     }
 
     private fun epgChannelBaseName(name: String): String {
-        // Strip quality suffixes like " HD", " FHD", " 4K", " UHD" and pipe-notation "BBC One | FHD"
+        // Pipe notation: "BBC One | FHD" or "BBC One|HD|"
         val pipe = name.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-        if (pipe.size >= 2) {
-            val last = pipe.last().uppercase()
-            if (last in setOf("HD", "FHD", "4K", "UHD", "SD", "1080P", "720P")) return pipe.first()
-        }
-        return name.replace(Regex("\\s+(HD|FHD|4K|UHD|SD|1080[pP]|720[pP])\\s*$"), "").trim()
+        if (pipe.size >= 2 && pipe.last().uppercase() in EPG_QUALITY_TAGS) return pipe.first()
+        // Suffix notation: "Sky.Sports.1.HD", "ITV2-FHD", "BBC One HD", etc.
+        return EPG_SUFFIX_QUALITY_RE.replace(name, "").trim()
     }
 
     private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {

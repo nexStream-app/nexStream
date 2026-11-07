@@ -276,20 +276,31 @@ private fun EPGContent(
 
     // When condensed, collapse channels that share a base name and differ only by quality tag
     // (e.g. "BBC One HD" + "BBC One FHD" → one row showing the highest-quality variant).
+    // Uses the same comprehensive regex as GlassEpgGuide so dot/hyphen/underscore separators work.
     val displayChannels = remember(channels, condenseEpg) {
         if (!condenseEpg) channels
         else {
-            val qualityTags = setOf("HD", "FHD", "4K", "UHD", "SD", "1080P", "720P")
+            val qualityRankMap = mapOf(
+                "4K" to 6, "UHD" to 6, "2160P" to 6,
+                "FHD" to 5, "1080P" to 5,
+                "HD" to 4, "720P" to 4,
+                "576P" to 3, "480P" to 2, "SD" to 1
+            )
+            val suffixRe = Regex(
+                """[\s._\-(\[](4K|UHD|2160[Pp]?|FHD|1080[Pp]?|HD|720[Pp]?|576[Pp]?|480[Pp]?|SD)[\s.)_\]\-]*$""",
+                setOf(RegexOption.IGNORE_CASE)
+            )
+            fun qualityTag(n: String): String? {
+                val pipe = n.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+                if (pipe.size >= 2 && pipe.last().uppercase() in qualityRankMap) return pipe.last().uppercase()
+                return suffixRe.find(n)?.groupValues?.getOrNull(1)?.uppercase()
+            }
             fun baseName(n: String): String {
                 val pipe = n.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-                if (pipe.size >= 2 && pipe.last().uppercase() in qualityTags) return pipe.first()
-                return n.replace(Regex("\\s+(HD|FHD|4K|UHD|SD|1080[pP]|720[pP])\\s*$"), "").trim()
+                if (pipe.size >= 2 && pipe.last().uppercase() in qualityRankMap) return pipe.first()
+                return suffixRe.replace(n, "").trim()
             }
-            fun qualityRank(n: String): Int {
-                val tag = n.split("|").lastOrNull()?.trim()?.uppercase()
-                    ?: Regex("\\s+(HD|FHD|4K|UHD|SD|1080[pP]|720[pP])\\s*$").find(n)?.groupValues?.getOrNull(1)?.uppercase()
-                return mapOf("4K" to 5, "UHD" to 5, "FHD" to 4, "1080P" to 4, "HD" to 3, "720P" to 2, "SD" to 1)[tag] ?: 0
-            }
+            fun qualityRank(n: String) = qualityRankMap[qualityTag(n)] ?: 0
             val result = mutableListOf<app.nexstream.player.data.local.entity.ChannelEntity>()
             var i = 0
             while (i < channels.size) {
