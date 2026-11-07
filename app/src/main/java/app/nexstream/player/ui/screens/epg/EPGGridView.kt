@@ -21,7 +21,7 @@ import kotlin.math.abs
 import androidx.compose.ui.graphics.toArgb
 import app.nexstream.player.ui.theme.NexStreamEpgColors
 
-private const val CHANNEL_COL_DP   = 100f
+private const val CHANNEL_COL_DP   = 120f
 private const val ROW_HEIGHT_DP    = 62f
 private const val HEADER_HEIGHT_DP = 56f
 private const val DP_PER_MINUTE    = 6f
@@ -73,6 +73,9 @@ class EPGGridView @JvmOverloads constructor(
         set(value) { if (value == field) return; field = value; buildPaints(); invalidate() }
 
     var isTV: Boolean = false
+
+    var condensedChannels: Boolean = false
+        set(value) { if (value == field) return; field = value; invalidate() }
 
     var channels: List<ChannelEntity> = emptyList()
         set(value) {
@@ -496,7 +499,8 @@ class EPGGridView @JvmOverloads constructor(
             canvas.drawBitmap(bmp, bmpLeft, bmpTop, paintIcon)
 
             val nameY = bmpTop + bmpSize + paintTextChannel.textSize + 2 * dp
-            val name  = ellipsize(ch.name, paintTextChannel, channelColPx - 8 * dp)
+            val displayName = if (condensedChannels) epgChannelBaseName(ch.name) else ch.name
+            val name  = ellipsize(displayName, paintTextChannel, channelColPx - 8 * dp)
             canvas.drawText(name, channelColPx / 2f, nameY.coerceAtMost(bot - 4 * dp), paintTextChannel)
 
             canvas.drawLine(0f, bot, channelColPx, bot, paintDivider)
@@ -894,6 +898,16 @@ class EPGGridView @JvmOverloads constructor(
             clampScroll()
             mainHandler.post { scrollToNow(); callbacks?.onReady() }
         }
+    }
+
+    private fun epgChannelBaseName(name: String): String {
+        // Strip quality suffixes like " HD", " FHD", " 4K", " UHD" and pipe-notation "BBC One | FHD"
+        val pipe = name.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+        if (pipe.size >= 2) {
+            val last = pipe.last().uppercase()
+            if (last in setOf("HD", "FHD", "4K", "UHD", "SD", "1080P", "720P")) return pipe.first()
+        }
+        return name.replace(Regex("\\s+(HD|FHD|4K|UHD|SD|1080[pP]|720[pP])\\s*$"), "").trim()
     }
 
     private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {

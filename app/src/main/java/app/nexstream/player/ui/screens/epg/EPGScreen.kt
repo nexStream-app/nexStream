@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import app.nexstream.player.ui.theme.LocalNsAccent
 import app.nexstream.player.ui.theme.LocalNsBackground
+import app.nexstream.player.ui.theme.getCondenseEpgChannelsFlow
 import app.nexstream.player.ui.theme.getEpgMiniPlayerFlow
 import app.nexstream.player.ui.theme.getEpgTimeOffsetFlow
 import app.nexstream.player.ui.theme.getExtPlayerLiveTvFlow
@@ -268,6 +269,44 @@ private fun EPGContent(
                 filtered.filter { ch -> ch.id in ids }
             }
             else -> filtered.filter { ch -> ch.groupTitle?.trim() == selectedCategory.trim() }
+        }
+    }
+
+    val condenseEpg by context.getCondenseEpgChannelsFlow().collectAsState(initial = true)
+
+    // When condensed, collapse channels that share a base name and differ only by quality tag
+    // (e.g. "BBC One HD" + "BBC One FHD" → one row showing the highest-quality variant).
+    val displayChannels = remember(channels, condenseEpg) {
+        if (!condenseEpg) channels
+        else {
+            val qualityTags = setOf("HD", "FHD", "4K", "UHD", "SD", "1080P", "720P")
+            fun baseName(n: String): String {
+                val pipe = n.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+                if (pipe.size >= 2 && pipe.last().uppercase() in qualityTags) return pipe.first()
+                return n.replace(Regex("\\s+(HD|FHD|4K|UHD|SD|1080[pP]|720[pP])\\s*$"), "").trim()
+            }
+            fun qualityRank(n: String): Int {
+                val tag = n.split("|").lastOrNull()?.trim()?.uppercase()
+                    ?: Regex("\\s+(HD|FHD|4K|UHD|SD|1080[pP]|720[pP])\\s*$").find(n)?.groupValues?.getOrNull(1)?.uppercase()
+                return mapOf("4K" to 5, "UHD" to 5, "FHD" to 4, "1080P" to 4, "HD" to 3, "720P" to 2, "SD" to 1)[tag] ?: 0
+            }
+            val result = mutableListOf<app.nexstream.player.data.local.entity.ChannelEntity>()
+            var i = 0
+            while (i < channels.size) {
+                val cur = channels[i]
+                val base = baseName(cur.name)
+                val hasTag = qualityRank(cur.name) > 0
+                if (hasTag) {
+                    val group = mutableListOf(cur)
+                    var j = i + 1
+                    while (j < channels.size && baseName(channels[j].name) == base && qualityRank(channels[j].name) > 0) {
+                        group.add(channels[j]); j++
+                    }
+                    result.add(group.maxByOrNull { qualityRank(it.name) } ?: cur)
+                    i = j
+                } else { result.add(cur); i++ }
+            }
+            result
         }
     }
 
@@ -580,7 +619,8 @@ private fun EPGContent(
                 view.nexTheme              = epgColors
                 view.textScale             = typography.scale
                 view.textBold              = typography.weight != "normal"
-                view.channels              = channels
+                view.condensedChannels     = condenseEpg
+                view.channels              = displayChannels
                 view.programsMap           = epgProgramsMap
                 view.epgOffsetMs           = epgTimeOffsetHours * 3_600_000L
                 view.reminderIds           = reminderIds
