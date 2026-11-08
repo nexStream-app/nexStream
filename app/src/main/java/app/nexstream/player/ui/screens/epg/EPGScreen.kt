@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -890,6 +891,15 @@ private fun ProgramActionBar(
     var groupPickerIndex by remember { mutableIntStateOf(0) }
     var showQualityMenu  by remember { mutableStateOf(false) }
     var qualityMenuIndex by remember { mutableIntStateOf(0) }
+    val qualityFRs = remember(qualityVariants?.size) { List(qualityVariants?.size ?: 0) { FocusRequester() } }
+
+    LaunchedEffect(showQualityMenu) {
+        if (showQualityMenu) {
+            qualityMenuIndex = 0
+            kotlinx.coroutines.delay(60)
+            try { qualityFRs.getOrNull(0)?.requestFocus() } catch (_: Exception) {}
+        }
+    }
 
     val isCatchup         = isPast && hasCatchUp && !isPlaceholder
     val hasQualityVariants = !isCatchup && qualityVariants != null && qualityVariants.size > 1
@@ -956,8 +966,18 @@ private fun ProgramActionBar(
                 } else if (showQualityMenu) {
                     val qv = qualityVariants ?: run { showQualityMenu = false; return@onKeyEvent false }
                     when (e.key) {
-                        Key.DirectionLeft  -> { qualityMenuIndex = (qualityMenuIndex - 1 + qv.size) % qv.size; true }
-                        Key.DirectionRight -> { qualityMenuIndex = (qualityMenuIndex + 1) % qv.size; true }
+                        Key.DirectionLeft, Key.DirectionUp -> {
+                            val newIdx = (qualityMenuIndex - 1 + qv.size) % qv.size
+                            qualityMenuIndex = newIdx
+                            try { qualityFRs.getOrNull(newIdx)?.requestFocus() } catch (_: Exception) {}
+                            true
+                        }
+                        Key.DirectionRight, Key.DirectionDown -> {
+                            val newIdx = (qualityMenuIndex + 1) % qv.size
+                            qualityMenuIndex = newIdx
+                            try { qualityFRs.getOrNull(newIdx)?.requestFocus() } catch (_: Exception) {}
+                            true
+                        }
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
                             qv.getOrNull(qualityMenuIndex)?.let { onWatch(it.streamUrl) }; true
                         }
@@ -1065,12 +1085,14 @@ private fun ProgramActionBar(
                         qualityVariants.forEachIndexed { idx, variant ->
                             val tag = epgQualityTag(variant.name) ?: variant.name
                             EpgDialogPill(
-                                icon       = Icons.Default.PlayArrow,
-                                label      = tag,
-                                isSelected = qualityMenuIndex == idx,
-                                accent     = accent,
-                                background = background,
-                                onClick    = { onWatch(variant.streamUrl) },
+                                icon           = Icons.Default.PlayArrow,
+                                label          = tag,
+                                isSelected     = qualityMenuIndex == idx,
+                                accent         = accent,
+                                background     = background,
+                                onClick        = { onWatch(variant.streamUrl) },
+                                focusRequester = qualityFRs.getOrNull(idx),
+                                onFocused      = { qualityMenuIndex = idx },
                             )
                         }
                     }
@@ -1557,23 +1579,29 @@ private fun ProgramDetailsDialog(
 
 @Composable
 private fun EpgDialogPill(
-    icon:       androidx.compose.ui.graphics.vector.ImageVector?,
-    label:      String,
-    isSelected: Boolean,
-    isPressed:  Boolean = false,
-    accent:     Color,
-    background: Color,
-    onClick:    () -> Unit,
+    icon:           androidx.compose.ui.graphics.vector.ImageVector?,
+    label:          String,
+    isSelected:     Boolean,
+    isPressed:      Boolean = false,
+    accent:         Color,
+    background:     Color,
+    onClick:        () -> Unit,
+    focusRequester: FocusRequester? = null,
+    onFocused:      (() -> Unit)? = null,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val highlighted = isSelected || isFocused
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (isSelected) accent else Color.Black.copy(alpha = 0.55f))
+            .background(if (highlighted) accent else Color.Black.copy(alpha = 0.55f))
             .border(
-                width = if (isSelected) 0.dp else 1.dp,
-                color = if (isSelected) Color.Transparent else accent.copy(alpha = 0.40f),
+                width = if (highlighted) 0.dp else 1.dp,
+                color = if (highlighted) Color.Transparent else accent.copy(alpha = 0.40f),
                 shape = RoundedCornerShape(20.dp),
             )
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .onFocusChanged { state -> isFocused = state.isFocused; if (state.isFocused) onFocused?.invoke() }
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
@@ -1586,15 +1614,15 @@ private fun EpgDialogPill(
                 Icon(
                     imageVector        = icon,
                     contentDescription = null,
-                    tint               = if (isSelected) background else Color.White,
+                    tint               = if (highlighted) background else Color.White,
                     modifier           = Modifier.size(16.dp),
                 )
             }
             Text(
                 text       = label,
                 fontSize   = 13.sp,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color      = if (isSelected) background else Color.White,
+                fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Normal,
+                color      = if (highlighted) background else Color.White,
             )
         }
     }

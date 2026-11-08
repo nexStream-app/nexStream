@@ -756,10 +756,14 @@ private fun GlassProgramActionBar(
     val hasMultiVariant  = group.variants.size > 1
     var qualityMenuIndex by remember { mutableIntStateOf(0) }
     val barFR            = remember { FocusRequester() }
+    val qualityFRs       = remember(group.variants.size) { List(group.variants.size) { FocusRequester() } }
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(80)
-        try { barFR.requestFocus() } catch (_: Exception) {}
+        try {
+            if (hasMultiVariant) qualityFRs[0].requestFocus()
+            else barFR.requestFocus()
+        } catch (_: Exception) {}
     }
 
     BackHandler { onDismiss() }
@@ -791,11 +795,17 @@ private fun GlassProgramActionBar(
                 .onKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (e.key) {
-                        Key.DirectionLeft  -> {
-                            qualityMenuIndex = (qualityMenuIndex - 1 + group.variants.size) % group.variants.size; true
+                        Key.DirectionLeft, Key.DirectionUp -> {
+                            val newIdx = (qualityMenuIndex - 1 + group.variants.size) % group.variants.size
+                            qualityMenuIndex = newIdx
+                            try { qualityFRs.getOrNull(newIdx)?.requestFocus() } catch (_: Exception) {}
+                            true
                         }
-                        Key.DirectionRight -> {
-                            qualityMenuIndex = (qualityMenuIndex + 1) % group.variants.size; true
+                        Key.DirectionRight, Key.DirectionDown -> {
+                            val newIdx = (qualityMenuIndex + 1) % group.variants.size
+                            qualityMenuIndex = newIdx
+                            try { qualityFRs.getOrNull(newIdx)?.requestFocus() } catch (_: Exception) {}
+                            true
                         }
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
                             onSelect(group.variants[qualityMenuIndex].streamUrl); true
@@ -852,6 +862,8 @@ private fun GlassProgramActionBar(
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (isFocused) EpgFocusBorder.copy(alpha = 0.25f) else EpgCellBg)
                                 .border(1.5.dp, if (isFocused) EpgFocusBorder else EpgBorder, RoundedCornerShape(6.dp))
+                                .focusRequester(qualityFRs[idx])
+                                .onFocusChanged { if (it.isFocused) qualityMenuIndex = idx }
                                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
                                     onSelect(variant.streamUrl)
                                 }

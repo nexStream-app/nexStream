@@ -2300,18 +2300,16 @@ fun PlayerScreen(
                             var isFocused by remember { mutableStateOf(false) }
                             fun switchToQuality() {
                                 showQualityPicker = false
-                                if (!isCurrent) {
-                                    val newItem = MediaItem.Builder().setUri(url)
-                                        .setMediaMetadata(
-                                            androidx.media3.common.MediaMetadata.Builder()
-                                                .setTitle(nowPlayingTitle)
-                                                .setSubtitle(nowPlayingSubtitle)
-                                                .build()
-                                        ).build()
-                                    player?.setMediaItem(newItem)
-                                    player?.prepare()
-                                    player?.play()
-                                }
+                                val newItem = MediaItem.Builder().setUri(url)
+                                    .setMediaMetadata(
+                                        androidx.media3.common.MediaMetadata.Builder()
+                                            .setTitle(nowPlayingTitle)
+                                            .setSubtitle(nowPlayingSubtitle)
+                                            .build()
+                                    ).build()
+                                player?.setMediaItem(newItem)
+                                player?.prepare()
+                                player?.play()
                             }
                             Surface(
                                 modifier = Modifier
