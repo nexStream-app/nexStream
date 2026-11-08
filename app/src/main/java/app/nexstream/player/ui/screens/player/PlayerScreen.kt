@@ -169,6 +169,9 @@ fun PlayerScreen(
     // ── Stats overlay ─────────────────────────────────────────────────────────
     var showStats         by remember { mutableStateOf(false) }
     var videoCodecName    by remember { mutableStateOf<String?>(null) }
+
+    var channelVariants   by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var showQualityPicker by remember { mutableStateOf(false) }
     var audioCodecName    by remember { mutableStateOf<String?>(null) }
     var bufferHealthMs    by remember { mutableLongStateOf(0L) }
 
@@ -387,8 +390,7 @@ fun PlayerScreen(
                     allowedJoiningTimeMs: Long,
                     out: ArrayList<androidx.media3.exoplayer.Renderer>
                 ) {
-                    android.util.Log.d("nexDivX", "buildVideoRenderers called — adding DivXCompatVideoRenderer")
-                    out.add(DivXCompatVideoRenderer(allowedJoiningTimeMs, eventHandler, eventListener, 50))
+                    out.add(androidx.media3.decoder.ffmpeg.ExperimentalFfmpegVideoRenderer(allowedJoiningTimeMs, eventHandler, eventListener, 50))
                     super.buildVideoRenderers(context, extensionRendererMode, mediaCodecSelector,
                         enableDecoderFallback, eventHandler, eventListener, allowedJoiningTimeMs, out)
                 }
@@ -963,6 +965,10 @@ fun PlayerScreen(
     val hasPrev by remember { derivedStateOf { episodeId != null && previousEpisodeAvailable != null } }
     val isLiveTV = movieId == null && episodeId == null
     val hasChannelPrev = isLiveTV && onPreviousChannel != null
+
+    LaunchedEffect(channelUrl) {
+        if (isLiveTV) channelVariants = viewModel.getChannelVariants(channelUrl)
+    }
     val hasChannelNext = isLiveTV && onNextChannel != null
 
     // Options panel button list — secondary controls accessed via the ↑ options button
@@ -974,6 +980,7 @@ fun PlayerScreen(
             if (showAspectRatioButton) add("aspect")
             if (subtitleCueLines.isNotEmpty()) add("sub_pos")
             if (subtitleCueLines.isNotEmpty()) add("sub_delay")
+            if (isLiveTV && channelVariants.size > 1) add("quality")
         }
     }}
 
@@ -1057,6 +1064,7 @@ fun PlayerScreen(
                 }
                 "sub_pos"   -> subtitleAtTop = !subtitleAtTop
                 "sub_delay" -> showSubtitleDelayDialog = true
+                "quality"   -> showQualityPicker = true
                 else -> Unit
             }
             DpadZone.ICONS -> when (currentIconButtons.getOrNull(currentIconIndex)) {
@@ -1808,6 +1816,16 @@ fun PlayerScreen(
                                             }
                                         }
                                     }
+                                    if (isLiveTV && channelVariants.size > 1) {
+                                        val focused = showControls && currentDpadZone == DpadZone.OPTIONS &&
+                                                currentOptionsButtons.getOrNull(currentOptionsIndex) == "quality"
+                                        Box(modifier = Modifier.clip(CircleShape).background(controlBg)
+                                            .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
+                                            IconButton(onClick = { showQualityPicker = true }, modifier = Modifier.size(52.dp)) {
+                                                Icon(Icons.Default.Tune, contentDescription = "Quality", tint = controlText, modifier = Modifier.size(28.dp))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2252,6 +2270,95 @@ fun PlayerScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TextButton(onClick = { subtitleDelayMs = 0 }) { Text("Reset") }
                             Button(onClick = { showSubtitleDelayDialog = false }) { Text("Done") }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Quality picker ────────────────────────────────────────────────────
+        if (showQualityPicker && channelVariants.isNotEmpty()) {
+            val qualityFRs = remember(channelVariants.size) { List(channelVariants.size) { FocusRequester() } }
+            val currentIdx = channelVariants.indexOfFirst { it.second == channelUrl }.coerceAtLeast(0)
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(100)
+                try { qualityFRs.getOrNull(currentIdx)?.requestFocus() } catch (_: Exception) {}
+            }
+            Dialog(onDismissRequest = { showQualityPicker = false }) {
+                Card(
+                    modifier = Modifier.widthIn(max = 320.dp),
+                    shape    = RoundedCornerShape(16.dp),
+                    colors   = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Select Quality", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        channelVariants.forEachIndexed { idx, (tag, url) ->
+                            val isCurrent = url == channelUrl
+                            var isFocused by remember { mutableStateOf(false) }
+                            fun switchToQuality() {
+                                showQualityPicker = false
+                                if (!isCurrent) {
+                                    val newItem = MediaItem.Builder().setUri(url)
+                                        .setMediaMetadata(
+                                            androidx.media3.common.MediaMetadata.Builder()
+                                                .setTitle(nowPlayingTitle)
+                                                .setSubtitle(nowPlayingSubtitle)
+                                                .build()
+                                        ).build()
+                                    player?.setMediaItem(newItem)
+                                    player?.prepare()
+                                    player?.play()
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(qualityFRs[idx])
+                                    .onFocusChanged { isFocused = it.isFocused }
+                                    .onKeyEvent { e ->
+                                        if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                                        when (e.key) {
+                                            Key.DirectionUp -> {
+                                                val prev = if (idx > 0) idx - 1 else qualityFRs.lastIndex
+                                                try { qualityFRs[prev].requestFocus() } catch (_: Exception) {}
+                                                true
+                                            }
+                                            Key.DirectionDown -> {
+                                                val next = if (idx < qualityFRs.lastIndex) idx + 1 else 0
+                                                try { qualityFRs[next].requestFocus() } catch (_: Exception) {}
+                                                true
+                                            }
+                                            Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> { switchToQuality(); true }
+                                            else -> false
+                                        }
+                                    }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { switchToQuality() },
+                                color = when {
+                                    isFocused -> MaterialTheme.colorScheme.primaryContainer
+                                    isCurrent -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    else      -> MaterialTheme.colorScheme.surfaceVariant
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text       = tag,
+                                        style      = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (isFocused || isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                        color      = if (isFocused || isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
+                                                     else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (isCurrent) Icon(Icons.Default.Check, null,
+                                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                }
+                            }
                         }
                     }
                 }

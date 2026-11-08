@@ -179,6 +179,7 @@ class EPGGridView @JvmOverloads constructor(
 
     private var focusedRowIndex     = 0
     private var focusedProgramIndex = -1
+    private var isGridFocused       = false
 
     private val recFlashRunnable = object : Runnable {
         override fun run() {
@@ -498,7 +499,7 @@ class EPGGridView @JvmOverloads constructor(
             val mid = (top + bot) / 2f
 
             canvas.drawRect(0f, top, channelColPx, bot,
-                if (i == focusedRowIndex) paintRowTint else paintSurface)
+                if (i == focusedRowIndex && isGridFocused) paintRowTint else paintSurface)
 
             val bmp     = logoCache[ch.id] ?: getInitialsBitmap(ch)
             val bmpSize = iconSizePx.toFloat()
@@ -524,10 +525,11 @@ class EPGGridView @JvmOverloads constructor(
             val ch           = channels[rowIdx]
             val rowTop       = headerHeightPx + rowIdx * rowHeightPx - scrollY
             val rowBot       = rowTop + rowHeightPx
-            val isFocusedRow = rowIdx == focusedRowIndex
-            val isRecording  = ch.streamUrl.isNotEmpty() && ch.streamUrl in recordingChannelUrls
+            val isFocusedRow        = rowIdx == focusedRowIndex
+            val isFocusedRowVisible = isFocusedRow && isGridFocused
+            val isRecording         = ch.streamUrl.isNotEmpty() && ch.streamUrl in recordingChannelUrls
 
-            if (isFocusedRow) canvas.drawRect(channelColPx, rowTop, w, rowBot, paintRowTint)
+            if (isFocusedRowVisible) canvas.drawRect(channelColPx, rowTop, w, rowBot, paintRowTint)
 
             val programs = getFilledPrograms(ch)
             for ((progIdx, prog) in programs.withIndex()) {
@@ -546,15 +548,15 @@ class EPGGridView @JvmOverloads constructor(
                 if (cellRight - cellLeft < 1f) continue
 
                 val resolvedIdx = resolvedFocusedProgramIndex(rowIdx, programs)
-                val isFocused   = isFocusedRow && progIdx == resolvedIdx
+                val isFocused   = isFocusedRowVisible && progIdx == resolvedIdx
                 val isNow       = now in pStart..pEnd
 
                 val bgPaint = when {
-                    isFocused          -> paintPrimaryCont
-                    isFocusedRow       -> paintPrimaryAlpha
-                    prog.isPlaceholder -> paintSurfaceVar
-                    isNow              -> paintProgramNow
-                    else               -> paintProgramCell
+                    isFocused               -> paintPrimaryCont
+                    isFocusedRowVisible     -> paintPrimaryAlpha
+                    prog.isPlaceholder      -> paintSurfaceVar
+                    isNow                   -> paintProgramNow
+                    else                    -> paintProgramCell
                 }
                 rectF.set(cellLeft, cellTop, cellRight, cellBottom)
                 canvas.drawRoundRect(rectF, cellRadius, cellRadius, bgPaint)
@@ -895,6 +897,8 @@ class EPGGridView @JvmOverloads constructor(
             if (!hasFocus) {
                 android.util.Log.d("FocusRestore", "EPGGridView LOST focus - stack: ${Thread.currentThread().stackTrace.take(8).joinToString(" <- ") { it.methodName }}")
             }
+            isGridFocused = hasFocus
+            invalidate()
         }
     }
 

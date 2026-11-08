@@ -40,16 +40,17 @@ import app.nexstream.player.ui.screens.main.MainScreenViewModel
 import app.nexstream.player.ui.theme.GlassTokens
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
 import java.text.SimpleDateFormat
 import java.util.*
 
 // ── EPG warm colour palette ───────────────────────────────────────────────────
 private val EpgBg          = Color(0xFF0D0B07)
-private val EpgChannelBg   = Color(0xFF181209)
-private val EpgCellBg      = Color(0xFF1C1710)
-private val EpgCellBgPast  = Color(0xFF141009)
-private val EpgCellNow     = Color(0xFFC8BC9E)   // muted warm beige — currently airing
-private val EpgTimeHdrBg   = Color(0xFF0A0806)
+private val EpgChannelBg   = Color(0xCC181209)
+private val EpgCellBg      = Color(0xBB1C1710)
+private val EpgCellBgPast  = Color(0xBB141009)
+private val EpgCellNow     = Color(0xDDC8BC9E)   // muted warm beige — currently airing
+private val EpgTimeHdrBg   = Color(0xDD0A0806)
 private val EpgBorder      = Color(0xFF2E2618)
 private val EpgTextPrimary = Color(0xFFF0E8D8)
 private val EpgTextSecond  = Color(0xFF9E9080)
@@ -127,6 +128,7 @@ fun GlassEpgGuide(
     onFocusUp: () -> Unit = {},
     onChannelPlay: (streamUrl: String, channelName: String) -> Unit = { _, _ -> },
     onCategorySelect: (String?) -> Unit = {},
+    onHeroUrlChange: (String?) -> Unit = {},
     mainViewModel: MainScreenViewModel = hiltViewModel(),
     viewModel: EPGViewModel = hiltViewModel(),
 ) {
@@ -190,7 +192,8 @@ fun GlassEpgGuide(
     }
 
     // Selected quality variant per group (baseName → variantIndex)
-    val selectedVariant = remember { mutableStateMapOf<String, Int>() }
+    val selectedVariant  = remember { mutableStateMapOf<String, Int>() }
+    var pendingPlayGroup by remember { mutableStateOf<EpgChannelGroup?>(null) }
 
     val startMs = remember { epgStartMs() }
     val endMs   = startMs + SLOT_COUNT * SLOT_MINS * 60_000L
@@ -253,11 +256,15 @@ fun GlassEpgGuide(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(EpgBg),
-    ) {
+    val channelLogoUrl = focusedGroup?.variants?.first()?.logoUrl?.takeIf { it.isNotEmpty() }
+    val epgIconUrl     = focusedProgram?.icon?.takeIf { it.isNotEmpty() }
+    val heroUrl        = tmdbArtworkUrl ?: channelLogoUrl ?: epgIconUrl
+
+    LaunchedEffect(heroUrl) { onHeroUrlChange(heroUrl) }
+    DisposableEffect(Unit) { onDispose { onHeroUrlChange(null) } }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
 
         // ── Programme info bar ────────────────────────────────────────────────
         Row(
@@ -307,26 +314,71 @@ fun GlassEpgGuide(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // Quality chips — focusable for remote, tappable for touch
+                val qGroup = focusedGroup
+                if (qGroup != null && qGroup.variants.size > 1) {
+                    val currentQIdx = selectedVariant[qGroup.baseName] ?: 0
+                    val chipTags    = qGroup.variants.mapIndexed { i, v -> i to (channelQualityTag(v.name) ?: "") }
+                        .filter { it.second.isNotEmpty() }
+                    val chipFRs = remember(qGroup.baseName) { chipTags.map { FocusRequester() } }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) {
+                        chipTags.forEachIndexed { chipIdx, (variantIdx, tag) ->
+                            val isSelected = variantIdx == currentQIdx
+                            var isChipFocused by remember { mutableStateOf(false) }
+                            Box(
+                                modifier = Modifier
+                                    .focusRequester(chipFRs[chipIdx])
+                                    .onFocusChanged { isChipFocused = it.isFocused }
+                                    .onKeyEvent { e ->
+                                        if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                                        when (e.key) {
+                                            Key.DirectionLeft -> {
+                                                if (chipIdx > 0) try { chipFRs[chipIdx - 1].requestFocus() } catch (_: Exception) {}
+                                                true
+                                            }
+                                            Key.DirectionRight -> {
+                                                if (chipIdx < chipFRs.lastIndex) try { chipFRs[chipIdx + 1].requestFocus() } catch (_: Exception) {}
+                                                true
+                                            }
+                                            Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
+                                                selectedVariant[qGroup.baseName] = variantIdx; true
+                                            }
+                                            else -> false
+                                        }
+                                    }
+                                    .focusable()
+                                    .clickable { selectedVariant[qGroup.baseName] = variantIdx }
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(
+                                        when {
+                                            isSelected    -> EpgTextSecond.copy(alpha = 0.4f)
+                                            isChipFocused -> Color.White.copy(alpha = 0.15f)
+                                            else          -> Color.White.copy(alpha = 0.06f)
+                                        }
+                                    )
+                                    .then(
+                                        if (isSelected || isChipFocused)
+                                            Modifier.border(1.dp, EpgFocusBorder.copy(alpha = if (isChipFocused) 0.8f else 0.3f), RoundedCornerShape(4.dp))
+                                        else Modifier
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text       = tag,
+                                    color      = if (isSelected || isChipFocused) EpgTextPrimary else EpgTextSecond,
+                                    fontSize   = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
-            // Image priority: TMDB artwork → channel logo → EPG programme icon
-            val channelLogoUrl = focusedGroup?.variants?.first()?.logoUrl?.takeIf { it.isNotEmpty() }
-            val epgIconUrl     = focusedProgram?.icon?.takeIf { it.isNotEmpty() }
-            val heroUrl        = tmdbArtworkUrl ?: channelLogoUrl ?: epgIconUrl
-            if (heroUrl != null) {
-                Spacer(Modifier.width(24.dp))
-                val isTmdbArt = heroUrl == tmdbArtworkUrl
-                AsyncImage(
-                    model              = heroUrl,
-                    contentDescription = null,
-                    contentScale       = if (isTmdbArt) ContentScale.Crop else ContentScale.Fit,
-                    modifier           = Modifier
-                        .height(80.dp)
-                        .width(if (isTmdbArt) 142.dp else 120.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF0A0806)),
-                )
-            }
         }
 
         // ── Category filter strip ─────────────────────────────────────────────
@@ -418,7 +470,9 @@ fun GlassEpgGuide(
                                         },
                                         onScrollTo  = { px -> scope.launch { hScroll.animateScrollTo(px) } },
                                         onFocusUp   = if (isFirst) onFocusUp else null,
-                                        onPlay      = { onChannelPlay(playChannel.streamUrl, group.baseName) },
+                                        onPlay      = {
+                            pendingPlayGroup = group
+                        },
                                     )
                                 }
                             }
@@ -444,7 +498,17 @@ fun GlassEpgGuide(
                 )
             }
         }
+    }  // Column
+    val ppg = pendingPlayGroup
+    if (ppg != null) {
+        GlassProgramActionBar(
+            group     = ppg,
+            program   = focusedProgram,
+            onSelect  = { url -> pendingPlayGroup = null; onChannelPlay(url, ppg.baseName) },
+            onDismiss = { pendingPlayGroup = null },
+        )
     }
+    }  // Box
 }
 
 @Composable
@@ -662,7 +726,10 @@ private fun EpgCell(
             .clickable(
                 indication        = null,
                 interactionSource = remember { MutableInteractionSource() },
-            ) { onPlay() }
+            ) {
+                if (isFocused) onPlay()
+                else try { (focusReq ?: fr).requestFocus() } catch (_: Exception) {}
+            }
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -675,6 +742,152 @@ private fun EpgCell(
                 maxLines   = 2,
                 overflow   = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+@Composable
+private fun GlassProgramActionBar(
+    group:     EpgChannelGroup,
+    program:   ProgramEntity?,
+    onSelect:  (streamUrl: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val hasMultiVariant  = group.variants.size > 1
+    var qualityMenuIndex by remember { mutableIntStateOf(0) }
+    val barFR            = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(80)
+        try { barFR.requestFocus() } catch (_: Exception) {}
+    }
+
+    BackHandler { onDismiss() }
+
+    val now      = System.currentTimeMillis()
+    val isNow    = program != null && now in program.startTime..program.endTime
+    val timeLabel = program?.let { "${formatHm(it.startTime)} – ${formatHm(it.endTime)}" }
+
+    Box(
+        modifier         = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        // Dim scrim — tap outside to dismiss
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                    onDismiss()
+                }
+        )
+        // Action panel
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(EpgChannelBg)
+                .focusRequester(barFR)
+                .focusable()
+                .onKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when (e.key) {
+                        Key.DirectionLeft  -> {
+                            qualityMenuIndex = (qualityMenuIndex - 1 + group.variants.size) % group.variants.size; true
+                        }
+                        Key.DirectionRight -> {
+                            qualityMenuIndex = (qualityMenuIndex + 1) % group.variants.size; true
+                        }
+                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
+                            onSelect(group.variants[qualityMenuIndex].streamUrl); true
+                        }
+                        Key.Back -> { onDismiss(); true }
+                        else -> false
+                    }
+                }
+                .padding(horizontal = 32.dp, vertical = 20.dp),
+        ) {
+            // Programme info
+            Text(
+                text       = program?.title?.takeIf { it.isNotBlank() && !it.startsWith("No Info") } ?: group.baseName,
+                color      = EpgTextPrimary,
+                fontSize   = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines   = 1,
+                overflow   = TextOverflow.Ellipsis,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment     = Alignment.CenterVertically,
+                modifier              = Modifier.padding(top = 3.dp),
+            ) {
+                if (isNow) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(Color(0xFFE53935))
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                    ) { Text("LIVE", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+                }
+                if (timeLabel != null) {
+                    Text(timeLabel, color = EpgTextSecond, fontSize = 12.sp)
+                    Text("·", color = EpgTextSecond.copy(alpha = 0.4f), fontSize = 12.sp)
+                }
+                Text(group.baseName, color = EpgTextSecond, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(16.dp))
+            // Quality buttons or single Watch Now
+            if (hasMultiVariant) {
+                Text(
+                    text     = "Select quality",
+                    color    = EpgTextSecond,
+                    fontSize = 11.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    group.variants.forEachIndexed { idx, variant ->
+                        val tag       = channelQualityTag(variant.name) ?: variant.name
+                        val isFocused = qualityMenuIndex == idx
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isFocused) EpgFocusBorder.copy(alpha = 0.25f) else EpgCellBg)
+                                .border(1.5.dp, if (isFocused) EpgFocusBorder else EpgBorder, RoundedCornerShape(6.dp))
+                                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                                    onSelect(variant.streamUrl)
+                                }
+                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text       = tag,
+                                color      = if (isFocused) EpgTextPrimary else EpgTextSecond,
+                                fontSize   = 15.sp,
+                                fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Single variant — show Watch Now pill
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(EpgFocusBorder.copy(alpha = 0.25f))
+                        .border(1.5.dp, EpgFocusBorder, RoundedCornerShape(6.dp))
+                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                            onSelect(group.variants.first().streamUrl)
+                        }
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text       = "Watch Now",
+                        color      = EpgTextPrimary,
+                        fontSize   = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
         }
     }
 }

@@ -274,50 +274,33 @@ private fun EPGContent(
 
     val condenseEpg by context.getCondenseEpgChannelsFlow().collectAsState(initial = true)
 
-    // When condensed, collapse channels that share a base name and differ only by quality tag
-    // (e.g. "BBC One HD" + "BBC One FHD" → one row showing the highest-quality variant).
-    // Uses the same comprehensive regex as GlassEpgGuide so dot/hyphen/underscore separators work.
-    val displayChannels = remember(channels, condenseEpg) {
-        if (!condenseEpg) channels
-        else {
-            val qualityRankMap = mapOf(
-                "4K" to 6, "UHD" to 6, "2160P" to 6,
-                "FHD" to 5, "1080P" to 5,
-                "HD" to 4, "720P" to 4,
-                "576P" to 3, "480P" to 2, "SD" to 1
-            )
-            val suffixRe = Regex(
-                """[\s._\-(\[](4K|UHD|2160[Pp]?|FHD|1080[Pp]?|HD|720[Pp]?|576[Pp]?|480[Pp]?|SD)[\s.)_\]\-]*$""",
-                setOf(RegexOption.IGNORE_CASE)
-            )
-            fun qualityTag(n: String): String? {
-                val pipe = n.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-                if (pipe.size >= 2 && pipe.last().uppercase() in qualityRankMap) return pipe.last().uppercase()
-                return suffixRe.find(n)?.groupValues?.getOrNull(1)?.uppercase()
-            }
-            fun baseName(n: String): String {
-                val pipe = n.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-                if (pipe.size >= 2 && pipe.last().uppercase() in qualityRankMap) return pipe.first()
-                return suffixRe.replace(n, "").trim()
-            }
-            fun qualityRank(n: String) = qualityRankMap[qualityTag(n)] ?: 0
-            val result = mutableListOf<app.nexstream.player.data.local.entity.ChannelEntity>()
+    // When condensed, collapse channels that share a base name and differ only by quality tag.
+    // Returns both the deduplicated display list and a map of best-variant id → all variants
+    // (the map drives quality pickers in the action bar).
+    val (displayChannels, displayChannelVariants) = remember(channels, condenseEpg) {
+        if (!condenseEpg) {
+            Pair(channels, emptyMap<String, List<app.nexstream.player.data.local.entity.ChannelEntity>>())
+        } else {
+            val displayList = mutableListOf<app.nexstream.player.data.local.entity.ChannelEntity>()
+            val variantMap  = mutableMapOf<String, List<app.nexstream.player.data.local.entity.ChannelEntity>>()
             var i = 0
             while (i < channels.size) {
-                val cur = channels[i]
-                val base = baseName(cur.name)
-                val hasTag = qualityRank(cur.name) > 0
-                if (hasTag) {
+                val cur  = channels[i]
+                val base = epgQualityBaseName(cur.name)
+                if (epgQualityRank(cur.name) > 0) {
                     val group = mutableListOf(cur)
                     var j = i + 1
-                    while (j < channels.size && baseName(channels[j].name) == base && qualityRank(channels[j].name) > 0) {
+                    while (j < channels.size && epgQualityBaseName(channels[j].name) == base && epgQualityRank(channels[j].name) > 0) {
                         group.add(channels[j]); j++
                     }
-                    result.add(group.maxByOrNull { qualityRank(it.name) } ?: cur)
+                    val sorted = group.sortedByDescending { epgQualityRank(it.name) }
+                    val best   = sorted.first()
+                    displayList.add(best)
+                    if (sorted.size > 1) variantMap[best.id] = sorted
                     i = j
-                } else { result.add(cur); i++ }
+                } else { displayList.add(cur); i++ }
             }
-            result
+            Pair(displayList, variantMap)
         }
     }
 
@@ -679,7 +662,7 @@ private fun EPGContent(
                 hasReminder    = reminderViewModel.reminderId(_dc.id, _dp.startTime) in reminderIds,
                 onDismiss      = { dialogProgram = null; dialogChannel = null },
                 onToggleWatchlist = { onToggleChannelWatchlist?.invoke(_dc.id, _dc.name, _dc.logoUrl, _dc.streamUrl) },
-                onWatch = {
+                onWatch = { streamUrl ->
                     val now2   = System.currentTimeMillis()
                     val isPast = _dp.startTime < now2 && _dp.endTime < now2
                     if (isPast && _dc.tvArchive != 0) {
@@ -697,19 +680,21 @@ private fun EPGContent(
                             }
                         }
                     } else {
+                        val playChannel = _dc.copy(streamUrl = streamUrl)
                         if (extPlayerLiveTv != "nexstream" && extPlayerLiveTv.isNotEmpty() &&
-                            ExternalPlayerManager.launch(context, extPlayerLiveTv, _dc.streamUrl, _dc.name)) {
-                            scope.launch { mainViewModel.repository.recordRecentlyWatchedChannel(_dc) }
+                            ExternalPlayerManager.launch(context, extPlayerLiveTv, streamUrl, _dc.name)) {
+                            scope.launch { mainViewModel.repository.recordRecentlyWatchedChannel(playChannel) }
                         } else {
-                            playerChannel  = _dc
+                            playerChannel  = playChannel
                             showPlayer     = true
                             showMiniPlayer = false
                             onPlayerVisibilityChanged?.invoke(true)
-                            scope.launch { mainViewModel.repository.recordRecentlyWatchedChannel(_dc) }
+                            scope.launch { mainViewModel.repository.recordRecentlyWatchedChannel(playChannel) }
                         }
                     }
                     dialogProgram = null; dialogChannel = null
                 },
+                qualityVariants = displayChannelVariants[_dc.id],
                 onRecord = if (_dc.streamUrl !in activeRecordingUrls && !dialogIsPlaceholder) ({
                     pendingRecordChannel = _dc
                     pendingRecordProgram = _dp
@@ -883,12 +868,13 @@ private fun ProgramActionBar(
     hasReminder: Boolean = false,
     onDismiss: () -> Unit,
     onToggleWatchlist: () -> Unit,
-    onWatch: () -> Unit,
+    onWatch: (streamUrl: String) -> Unit,
     onRecord: (() -> Unit)?,
     onStopRecording: (() -> Unit)?,
     onRemind: (() -> Unit)? = null,
     channelGroups: List<ChannelGroupEntity> = emptyList(),
     onAddToGroup: ((groupId: String) -> Unit)? = null,
+    qualityVariants: List<ChannelEntity>? = null,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalNsAccent.current
@@ -902,6 +888,11 @@ private fun ProgramActionBar(
 
     var showGroupPicker  by remember { mutableStateOf(false) }
     var groupPickerIndex by remember { mutableIntStateOf(0) }
+    var showQualityMenu  by remember { mutableStateOf(false) }
+    var qualityMenuIndex by remember { mutableIntStateOf(0) }
+
+    val isCatchup         = isPast && hasCatchUp && !isPlaceholder
+    val hasQualityVariants = !isCatchup && qualityVariants != null && qualityVariants.size > 1
 
     data class Action(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val onClick: () -> Unit)
     val actions = buildList {
@@ -911,8 +902,11 @@ private fun ProgramActionBar(
             onClick = onToggleWatchlist
         ))
         if (!isFuture || isPlaceholder) {
-            val watchLabel = if (isPast && hasCatchUp && !isPlaceholder) "Watch on Catch Up" else "Watch Now"
-            add(Action(Icons.Default.PlayArrow, watchLabel, onWatch))
+            val watchLabel = if (isCatchup) "Watch on Catch Up" else "Watch Now"
+            add(Action(Icons.Default.PlayArrow, watchLabel) {
+                if (hasQualityVariants) showQualityMenu = true
+                else onWatch(channel.streamUrl)
+            })
         }
         if (isRecording && onStopRecording != null) {
             add(Action(Icons.Default.Stop, "Stop Recording", onStopRecording))
@@ -957,6 +951,17 @@ private fun ProgramActionBar(
                             channelGroups.getOrNull(groupPickerIndex)?.let { onAddToGroup?.invoke(it.id) }; true
                         }
                         Key.Back -> { showGroupPicker = false; true }
+                        else -> false
+                    }
+                } else if (showQualityMenu) {
+                    val qv = qualityVariants ?: run { showQualityMenu = false; return@onKeyEvent false }
+                    when (e.key) {
+                        Key.DirectionLeft  -> { qualityMenuIndex = (qualityMenuIndex - 1 + qv.size) % qv.size; true }
+                        Key.DirectionRight -> { qualityMenuIndex = (qualityMenuIndex + 1) % qv.size; true }
+                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
+                            qv.getOrNull(qualityMenuIndex)?.let { onWatch(it.streamUrl) }; true
+                        }
+                        Key.Back -> { showQualityMenu = false; true }
                         else -> false
                     }
                 } else {
@@ -1042,6 +1047,30 @@ private fun ProgramActionBar(
                                 accent     = accent,
                                 background = background,
                                 onClick    = { onAddToGroup?.invoke(group.id) },
+                            )
+                        }
+                    }
+                }
+            } else if (showQualityMenu && qualityVariants != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text     = "Select quality",
+                        fontSize = 11.sp,
+                        color    = Color.White.copy(alpha = 0.55f),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment     = Alignment.CenterVertically
+                    ) {
+                        qualityVariants.forEachIndexed { idx, variant ->
+                            val tag = epgQualityTag(variant.name) ?: variant.name
+                            EpgDialogPill(
+                                icon       = Icons.Default.PlayArrow,
+                                label      = tag,
+                                isSelected = qualityMenuIndex == idx,
+                                accent     = accent,
+                                background = background,
+                                onClick    = { onWatch(variant.streamUrl) },
                             )
                         }
                     }

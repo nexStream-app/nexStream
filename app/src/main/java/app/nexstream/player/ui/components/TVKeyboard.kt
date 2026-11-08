@@ -335,14 +335,13 @@ fun TvKeyboard(
                                     true
                                 }
                                 Key.DirectionLeft -> {
-                                    if (colIdx > 0) focusGrid[rowIdx][colIdx - 1].requestFocus()
+                                    val newCol = if (colIdx > 0) colIdx - 1 else focusGrid[rowIdx].lastIndex
+                                    focusGrid[rowIdx][newCol].requestFocus()
                                     true
                                 }
                                 Key.DirectionRight -> {
-                                    if (colIdx < focusGrid[rowIdx].lastIndex)
-                                        focusGrid[rowIdx][colIdx + 1].requestFocus()
-                                    else
-                                        onNavigateToResults?.invoke()
+                                    val newCol = if (colIdx < focusGrid[rowIdx].lastIndex) colIdx + 1 else 0
+                                    focusGrid[rowIdx][newCol].requestFocus()
                                     true
                                 }
                                 else -> false
@@ -400,7 +399,7 @@ private fun KbKeyButton(
     Surface(
         onClick         = onClick,
         modifier        = modifier
-            .height(42.dp)
+            .height(44.dp)
             .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.isFocused }
             .onKeyEvent { onKeyEvent(it) },
@@ -411,22 +410,22 @@ private fun KbKeyButton(
             isAccent              -> MaterialTheme.colorScheme.secondaryContainer
             else                  -> MaterialTheme.colorScheme.surfaceVariant
         },
-        tonalElevation  = if (isFocused) 6.dp else 1.dp,
+        tonalElevation  = if (isFocused) 6.dp else 2.dp,
         shadowElevation = if (isFocused) 4.dp else 0.dp
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Text(
                 text       = label,
                 fontSize   = when (key) {
-                    KbKey.Space, KbKey.Done, KbKey.Clear -> (9 * keyFontScale).sp
-                    else -> (12 * keyFontScale).sp
+                    KbKey.Space, KbKey.Done, KbKey.Clear -> (10 * keyFontScale).sp
+                    else -> (13 * keyFontScale).sp
                 },
                 fontWeight = if (isFocused || keyBold) FontWeight.Bold else FontWeight.Normal,
                 color      = when {
                     isFocused && isAccent -> MaterialTheme.colorScheme.onPrimary
                     isFocused             -> MaterialTheme.colorScheme.onPrimaryContainer
                     isAccent              -> MaterialTheme.colorScheme.onSecondaryContainer
-                    else                  -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else                  -> MaterialTheme.colorScheme.onSurface
                 }
             )
         }
