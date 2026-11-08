@@ -11,6 +11,7 @@ import app.nexstream.player.subtitle.SubtitleManager
 import app.nexstream.player.subtitle.SubtitlePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
@@ -132,4 +133,15 @@ class PlayerViewModel @Inject constructor(
 
     fun getNextProgrammeForUrl(channelUrl: String): Flow<ProgramEntity?> =
         repository.getNextProgrammeForChannelUrl(channelUrl)
+
+    suspend fun getChannelVariants(url: String): List<Triple<String, String, String>> {
+        val ch = repository.getChannelByStreamUrl(url) ?: return emptyList()
+        val base = app.nexstream.player.ui.screens.epg.epgQualityBaseName(ch.name)
+        if (base == ch.name && app.nexstream.player.ui.screens.epg.epgQualityTag(ch.name) == null) return emptyList()
+        val all = repository.getAllChannels().first()
+        return all
+            .filter { app.nexstream.player.ui.screens.epg.epgQualityBaseName(it.name) == base && app.nexstream.player.ui.screens.epg.epgQualityTag(it.name) != null }
+            .sortedByDescending { app.nexstream.player.ui.screens.epg.epgQualityRank(it.name) }
+            .map { Triple(app.nexstream.player.ui.screens.epg.epgQualityTag(it.name) ?: it.name, it.streamUrl, it.name) }
+    }
 }

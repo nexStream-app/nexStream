@@ -170,7 +170,8 @@ fun PlayerScreen(
     var showStats         by remember { mutableStateOf(false) }
     var videoCodecName    by remember { mutableStateOf<String?>(null) }
 
-    var channelVariants   by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var channelVariants   by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    var activeTitle       by remember { mutableStateOf(nowPlayingTitle) }
     var showQualityPicker by remember { mutableStateOf(false) }
     var audioCodecName    by remember { mutableStateOf<String?>(null) }
     var bufferHealthMs    by remember { mutableLongStateOf(0L) }
@@ -1287,9 +1288,9 @@ fun PlayerScreen(
                                 color = Color.White
                             )
                         }
-                        if (nowPlayingTitle != null) {
+                        if (activeTitle != null) {
                             Text(
-                                text = nowPlayingTitle,
+                                text = activeTitle ?: "",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = Color.White.copy(alpha = 0.65f),
                                 maxLines = 2,
@@ -1481,9 +1482,9 @@ fun PlayerScreen(
                     ) {
 
                         // ── Programme info ────────────────────────────────────
-                        if (nowPlayingTitle != null) {
+                        if (activeTitle != null) {
                             Text(
-                                text       = nowPlayingTitle,
+                                text       = activeTitle ?: "",
                                 style      = MaterialTheme.typography.headlineMedium,
                                 color      = controlText,
                                 fontWeight = FontWeight.ExtraBold,
@@ -2028,7 +2029,7 @@ fun PlayerScreen(
             CastDeviceSheet(
                 castManager      = castManager,
                 currentUrl       = channelUrl,
-                title            = nowPlayingTitle,
+                title            = activeTitle,
                 isLive           = movieId == null && episodeId == null && !isCatchup,
                 currentPositionMs = if (isCasting) castPositionMs else player?.currentPosition ?: 0L,
                 onDismiss        = { showCastSheet = false }
@@ -2295,15 +2296,16 @@ fun PlayerScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text("Select Quality", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        channelVariants.forEachIndexed { idx, (tag, url) ->
+                        channelVariants.forEachIndexed { idx, (tag, url, fullName) ->
                             val isCurrent = url == channelUrl
                             var isFocused by remember { mutableStateOf(false) }
                             fun switchToQuality() {
+                                activeTitle = fullName
                                 showQualityPicker = false
                                 val newItem = MediaItem.Builder().setUri(url)
                                     .setMediaMetadata(
                                         androidx.media3.common.MediaMetadata.Builder()
-                                            .setTitle(nowPlayingTitle)
+                                            .setTitle(fullName)
                                             .setSubtitle(nowPlayingSubtitle)
                                             .build()
                                     ).build()
