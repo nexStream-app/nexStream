@@ -171,7 +171,8 @@ fun PlayerScreen(
     var videoCodecName    by remember { mutableStateOf<String?>(null) }
 
     var channelVariants   by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
-    var activeTitle       by remember { mutableStateOf(nowPlayingTitle) }
+    val activeTitleState  = remember { mutableStateOf(nowPlayingTitle) }
+    val activeTitle       = activeTitleState.value
     var showQualityPicker by remember { mutableStateOf(false) }
     var audioCodecName    by remember { mutableStateOf<String?>(null) }
     var bufferHealthMs    by remember { mutableLongStateOf(0L) }
@@ -989,16 +990,15 @@ fun PlayerScreen(
     val centreButtons by remember { derivedStateOf {
         buildList {
             add("back")
-            if (episodeId != null) add("prev")   // prev now left-side, before rewind
-            if (hasChannelPrev) add("ch_prev")
+            if (episodeId != null) add("prev")
             if (hasScrubbing) add("rewind")
+            if (hasChannelPrev) add("ch_prev")
             add("playpause")
+            if (hasChannelNext) add("ch_next")
             if (hasScrubbing) add("forward")
             if (episodeId != null) add("next")
-            if (hasChannelNext) add("ch_next")
             if (isLiveTV || isCatchup) add("sleep")
             if (onOpenMultiScreen != null) add("multi_screen")
-            add("stats")
             if (optionsButtons.isNotEmpty()) add("options")
         }
     }}
@@ -1114,7 +1114,6 @@ fun PlayerScreen(
                     }
                     scope.launch { context.saveAspectRatio(aspectRatioType, newAspectRatio) }
                 }
-                "stats"        -> showStats = !showStats
                 "multi_screen" -> onOpenMultiScreen?.invoke()
                 "options"      -> {
                     showOptionsPanel = !showOptionsPanel
@@ -1437,7 +1436,7 @@ fun PlayerScreen(
                             sliderPosition    = sliderPosition,
                             duration          = player?.duration ?: 0L,
                             hasScrubbing      = hasScrubbing,
-                            title             = nowPlayingTitle,
+                            title             = activeTitle,
                             subtitle          = nowPlayingSubtitle ?: currentProgramme,
                             nextProgramme     = nextProgramme,
                             nextEpisode       = nextEpisodeAvailable,
@@ -1860,19 +1859,9 @@ fun PlayerScreen(
                                         }
                                     }
                                 }
-                                if (hasChannelPrev) {
-                                    val focused = showControls && currentDpadZone == DpadZone.CONTROLS &&
-                                            currentCentreButtons.getOrNull(currentCentreIndex) == "ch_prev"
-                                    Box(modifier = Modifier.clip(CircleShape).background(controlBg)
-                                        .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
-                                        IconButton(onClick = { onPreviousChannel?.invoke() }, modifier = Modifier.size(52.dp)) {
-                                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous Channel", tint = controlText, modifier = Modifier.size(32.dp))
-                                        }
-                                    }
-                                }
                             }
 
-                            // Centre: rewind + play/pause + forward (truly centred)
+                            // Centre: rewind + ch_prev + play/pause + ch_next + forward (truly centred)
                             Row(
                                 modifier = Modifier.align(Alignment.Center),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1890,6 +1879,16 @@ fun PlayerScreen(
                                             },
                                             modifier = Modifier.size(52.dp)
                                         ) { Icon(Icons.Default.FastRewind, contentDescription = "Rewind 60s", tint = controlText, modifier = Modifier.size(32.dp)) }
+                                    }
+                                }
+                                if (hasChannelPrev) {
+                                    val focused = showControls && currentDpadZone == DpadZone.CONTROLS &&
+                                            currentCentreButtons.getOrNull(currentCentreIndex) == "ch_prev"
+                                    Box(modifier = Modifier.clip(CircleShape).background(controlBg)
+                                        .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
+                                        IconButton(onClick = { onPreviousChannel?.invoke() }, modifier = Modifier.size(52.dp)) {
+                                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous Channel", tint = controlText, modifier = Modifier.size(32.dp))
+                                        }
                                     }
                                 }
                                 val playFocused = showControls && currentDpadZone == DpadZone.CONTROLS &&
@@ -1912,6 +1911,16 @@ fun PlayerScreen(
                                             contentDescription = if (effectiveIsPlaying) "Pause" else "Play",
                                             tint = controlText, modifier = Modifier.size(40.dp)
                                         )
+                                    }
+                                }
+                                if (hasChannelNext) {
+                                    val focused = showControls && currentDpadZone == DpadZone.CONTROLS &&
+                                            currentCentreButtons.getOrNull(currentCentreIndex) == "ch_next"
+                                    Box(modifier = Modifier.clip(CircleShape).background(controlBg)
+                                        .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
+                                        IconButton(onClick = { onNextChannel?.invoke() }, modifier = Modifier.size(52.dp)) {
+                                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next Channel", tint = controlText, modifier = Modifier.size(32.dp))
+                                        }
                                     }
                                 }
                                 if (hasScrubbing) {
@@ -1946,16 +1955,6 @@ fun PlayerScreen(
                                         }
                                     }
                                 }
-                                if (hasChannelNext) {
-                                    val focused = showControls && currentDpadZone == DpadZone.CONTROLS &&
-                                            currentCentreButtons.getOrNull(currentCentreIndex) == "ch_next"
-                                    Box(modifier = Modifier.clip(CircleShape).background(controlBg)
-                                        .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
-                                        IconButton(onClick = { onNextChannel?.invoke() }, modifier = Modifier.size(52.dp)) {
-                                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next Channel", tint = controlText, modifier = Modifier.size(32.dp))
-                                        }
-                                    }
-                                }
                                 if (isLiveTV || isCatchup) {
                                     val focused = showControls && currentDpadZone == DpadZone.CONTROLS &&
                                             currentCentreButtons.getOrNull(currentCentreIndex) == "sleep"
@@ -1975,15 +1974,6 @@ fun PlayerScreen(
                                         IconButton(onClick = { onOpenMultiScreen.invoke() }, modifier = Modifier.size(52.dp)) {
                                             Icon(Icons.Default.GridView, contentDescription = "Multi-view", tint = controlText, modifier = Modifier.size(28.dp))
                                         }
-                                    }
-                                }
-                                val statsFocused = showControls && currentDpadZone == DpadZone.CONTROLS &&
-                                        currentCentreButtons.getOrNull(currentCentreIndex) == "stats"
-                                Box(modifier = Modifier.clip(CircleShape)
-                                    .background(if (showStats) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else controlBg)
-                                    .then(if (statsFocused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
-                                    IconButton(onClick = { showStats = !showStats }, modifier = Modifier.size(52.dp)) {
-                                        Icon(Icons.Default.BarChart, contentDescription = "Stats", tint = if (showStats) MaterialTheme.colorScheme.primary else controlText, modifier = Modifier.size(28.dp))
                                     }
                                 }
                                 if (optionsButtons.isNotEmpty()) {
@@ -2300,7 +2290,7 @@ fun PlayerScreen(
                             val isCurrent = url == channelUrl
                             var isFocused by remember { mutableStateOf(false) }
                             fun switchToQuality() {
-                                activeTitle = fullName
+                                activeTitleState.value = fullName
                                 showQualityPicker = false
                                 val newItem = MediaItem.Builder().setUri(url)
                                     .setMediaMetadata(
