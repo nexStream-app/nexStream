@@ -102,6 +102,26 @@ private enum class ErrorButton { GO_BACK, RETRY }
 // ICONS zone sub-positions
 private const val ICON_BACK = 0
 
+private fun rebuildTimeshiftUrl(url: String, offsetMs: Long): String? {
+    val re = Regex("""^(https?://.+?/timeshift/[^/]+/[^/]+/)(\d+)/(\d{4}-\d{2}-\d{2}):(\d{2})-(\d{2})/(.+)$""")
+    val m = re.matchEntire(url) ?: return null
+    val (base, durStr, date, hh, mm, rest) = m.destructured
+    val origDur = durStr.toLong()
+    val offsetMins = offsetMs / 60_000L
+    val newDur = origDur - offsetMins
+    if (newDur <= 0) return null
+    val cal = java.util.Calendar.getInstance().apply {
+        set(date.substring(0,4).toInt(), date.substring(5,7).toInt()-1, date.substring(8,10).toInt(), hh.toInt(), mm.toInt(), 0)
+        add(java.util.Calendar.MINUTE, offsetMins.toInt())
+    }
+    val ny  = cal.get(java.util.Calendar.YEAR)
+    val nmo = "%02d".format(cal.get(java.util.Calendar.MONTH) + 1)
+    val nd  = "%02d".format(cal.get(java.util.Calendar.DAY_OF_MONTH))
+    val nh  = "%02d".format(cal.get(java.util.Calendar.HOUR_OF_DAY))
+    val nm  = "%02d".format(cal.get(java.util.Calendar.MINUTE))
+    return "$base$newDur/$ny-$nmo-$nd:$nh-$nm/$rest"
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -170,10 +190,11 @@ fun PlayerScreen(
     var showStats         by remember { mutableStateOf(false) }
     var videoCodecName    by remember { mutableStateOf<String?>(null) }
 
-    var channelVariants   by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
-    val activeTitleState  = remember { mutableStateOf(nowPlayingTitle) }
-    val activeTitle       = activeTitleState.value
-    var showQualityPicker by remember { mutableStateOf(false) }
+    var channelVariants    by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    val activeTitleState   = remember { mutableStateOf(nowPlayingTitle) }
+    val activeTitle        = activeTitleState.value
+    var activeQualityIndex by remember { mutableStateOf(0) }
+    val catchupSeekTarget  = remember { mutableStateOf(0L) }
     var audioCodecName    by remember { mutableStateOf<String?>(null) }
     var bufferHealthMs    by remember { mutableLongStateOf(0L) }
 
@@ -723,7 +744,16 @@ fun PlayerScreen(
                         if (nextEpisodeAvailable != null) shouldAutoPlayNext = true
                         else scope.launch { delay(800L); onBack() }
                     }
-                    if (isCatchup) viewModel.clearCatchupPosition(channelUrl, profileId)
+                    if (isCatchup) {
+                        val seekTarget = catchupSeekTarget.value
+                        val newUrl = if (catchupDuration > 0L && p.currentPosition < catchupDuration - 30_000L && seekTarget > 0L)
+                            rebuildTimeshiftUrl(channelUrl, seekTarget) else null
+                        if (newUrl != null) {
+                            scope.launch { delay(800L); p.setMediaItem(MediaItem.Builder().setUri(newUrl).setMediaMetadata(p.currentMediaItem?.mediaMetadata ?: androidx.media3.common.MediaMetadata.EMPTY).build()); p.prepare(); p.play() }
+                        } else {
+                            viewModel.clearCatchupPosition(channelUrl, profileId)
+                        }
+                    }
                     // IPTV server closed the connection — reconnect automatically
                     if (!isCatchup && !isVod) {
                         android.util.Log.d("nexPlayer", "Live stream ended (server EOF) — reconnecting in 2s")
@@ -750,14 +780,19 @@ fun PlayerScreen(
 
                 if (autoRetryCount < maxAutoRetries) {
                     autoRetryCount++
-                    val savedPos = if (isCatchup || isVod) p.currentPosition.takeIf { it > 0L } else null
+                    val savedPos = if (isCatchup || isVod) (p.currentPosition.takeIf { it > 0L } ?: catchupSeekTarget.value.takeIf { it > 0L }) else null
                     android.util.Log.d("PlayerScreen", "Auto-retry $autoRetryCount/$maxAutoRetries after error: ${error.message}")
                     scope.launch {
                         val delay = if (autoRetryCount <= 3) 1500L * autoRetryCount else 10_000L
                         kotlinx.coroutines.delay(delay)
-                        if (!isCatchup && !isVod) p.seekToDefaultPosition()
+                        val newUrl = if (isCatchup && savedPos != null) rebuildTimeshiftUrl(channelUrl, savedPos) else null
+                        if (newUrl != null) {
+                            p.setMediaItem(MediaItem.Builder().setUri(newUrl).setMediaMetadata(p.currentMediaItem?.mediaMetadata ?: androidx.media3.common.MediaMetadata.EMPTY).build())
+                        } else if (!isCatchup && !isVod) {
+                            p.seekToDefaultPosition()
+                        }
                         p.prepare()
-                        if (savedPos != null) p.seekTo(savedPos)
+                        if (savedPos != null && newUrl == null) p.seekTo(savedPos)
                         p.play()
                     }
                 } else {
@@ -806,10 +841,15 @@ fun PlayerScreen(
         kotlinx.coroutines.delay(timeout)
         android.util.Log.d("nexPlayer", "Buffering watchdog: reconnecting after ${timeout / 1000}s stall (live=${!isCatchup && !isVod})")
         player?.let { p ->
-            val savedPos = if (isCatchup || isVod) p.currentPosition.takeIf { it > 0L } else null
-            if (!isCatchup && !isVod) p.seekToDefaultPosition()
+            val savedPos = if (isCatchup || isVod) (p.currentPosition.takeIf { it > 0L } ?: catchupSeekTarget.value.takeIf { it > 0L }) else null
+            val newUrl = if (isCatchup && savedPos != null) rebuildTimeshiftUrl(channelUrl, savedPos) else null
+            if (newUrl != null) {
+                p.setMediaItem(MediaItem.Builder().setUri(newUrl).setMediaMetadata(p.currentMediaItem?.mediaMetadata ?: androidx.media3.common.MediaMetadata.EMPTY).build())
+            } else if (!isCatchup && !isVod) {
+                p.seekToDefaultPosition()
+            }
             p.prepare()
-            if (savedPos != null) p.seekTo(savedPos)
+            if (savedPos != null && newUrl == null) p.seekTo(savedPos)
             p.play()
         }
     }
@@ -969,9 +1009,30 @@ fun PlayerScreen(
     val hasChannelPrev = isLiveTV && onPreviousChannel != null
 
     LaunchedEffect(channelUrl) {
-        if (isLiveTV) channelVariants = viewModel.getChannelVariants(channelUrl)
+        if (isLiveTV) {
+            channelVariants = viewModel.getChannelVariants(channelUrl)
+            activeQualityIndex = channelVariants.indexOfFirst { it.second == channelUrl }.coerceAtLeast(0)
+        }
     }
     val hasChannelNext = isLiveTV && onNextChannel != null
+
+    fun cycleQuality() {
+        if (channelVariants.isEmpty()) return
+        val newIdx = (activeQualityIndex + 1) % channelVariants.size
+        activeQualityIndex = newIdx
+        val (_, newUrl, fullName) = channelVariants[newIdx]
+        activeTitleState.value = fullName
+        val newItem = MediaItem.Builder().setUri(newUrl)
+            .setMediaMetadata(
+                androidx.media3.common.MediaMetadata.Builder()
+                    .setTitle(fullName)
+                    .setSubtitle(nowPlayingSubtitle)
+                    .build()
+            ).build()
+        player?.setMediaItem(newItem)
+        player?.prepare()
+        player?.play()
+    }
 
     // Options panel button list — secondary controls accessed via the ↑ options button
     val optionsButtons by remember { derivedStateOf {
@@ -982,7 +1043,6 @@ fun PlayerScreen(
             if (showAspectRatioButton) add("aspect")
             if (subtitleCueLines.isNotEmpty()) add("sub_pos")
             if (subtitleCueLines.isNotEmpty()) add("sub_delay")
-            if (isLiveTV && channelVariants.size > 1) add("quality")
         }
     }}
 
@@ -998,6 +1058,7 @@ fun PlayerScreen(
             if (hasScrubbing) add("forward")
             if (episodeId != null) add("next")
             if (isLiveTV || isCatchup) add("sleep")
+            if (isLiveTV && channelVariants.size > 1) add("quality")
             if (onOpenMultiScreen != null) add("multi_screen")
             if (optionsButtons.isNotEmpty()) add("options")
         }
@@ -1065,7 +1126,6 @@ fun PlayerScreen(
                 }
                 "sub_pos"   -> subtitleAtTop = !subtitleAtTop
                 "sub_delay" -> showSubtitleDelayDialog = true
-                "quality"   -> showQualityPicker = true
                 else -> Unit
             }
             DpadZone.ICONS -> when (currentIconButtons.getOrNull(currentIconIndex)) {
@@ -1114,6 +1174,7 @@ fun PlayerScreen(
                     }
                     scope.launch { context.saveAspectRatio(aspectRatioType, newAspectRatio) }
                 }
+                "quality"      -> cycleQuality()
                 "multi_screen" -> onOpenMultiScreen?.invoke()
                 "options"      -> {
                     showOptionsPanel = !showOptionsPanel
@@ -1207,7 +1268,7 @@ fun PlayerScreen(
                             sliderPosition = (sliderPosition - 0.01f).coerceAtLeast(0f)
                             val seekPos = (sliderPosition * duration).toLong()
                             if (isCasting) { castPositionMs = seekPos; castManager.seekTo(seekPos) }
-                            else player?.seekTo(seekPos)
+                            else { if (isCatchup) catchupSeekTarget.value = seekPos; player?.seekTo(seekPos) }
                             controlsInteractionTick++; true
                         }
                     }
@@ -1220,7 +1281,7 @@ fun PlayerScreen(
                             sliderPosition = (sliderPosition + 0.01f).coerceAtMost(1f)
                             val seekPos = (sliderPosition * duration).toLong()
                             if (isCasting) { castPositionMs = seekPos; castManager.seekTo(seekPos) }
-                            else player?.seekTo(seekPos)
+                            else { if (isCatchup) catchupSeekTarget.value = seekPos; player?.seekTo(seekPos) }
                             controlsInteractionTick++; true
                         }
                     }
@@ -1816,16 +1877,6 @@ fun PlayerScreen(
                                             }
                                         }
                                     }
-                                    if (isLiveTV && channelVariants.size > 1) {
-                                        val focused = showControls && currentDpadZone == DpadZone.OPTIONS &&
-                                                currentOptionsButtons.getOrNull(currentOptionsIndex) == "quality"
-                                        Box(modifier = Modifier.clip(CircleShape).background(controlBg)
-                                            .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)) {
-                                            IconButton(onClick = { showQualityPicker = true }, modifier = Modifier.size(52.dp)) {
-                                                Icon(Icons.Default.Tune, contentDescription = "Quality", tint = controlText, modifier = Modifier.size(28.dp))
-                                            }
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -1964,6 +2015,26 @@ fun PlayerScreen(
                                         IconButton(onClick = { showSleepTimerDialog = true }, modifier = Modifier.size(52.dp)) {
                                             Icon(Icons.Default.Snooze, contentDescription = "Sleep Timer", tint = if (sleepTimerEndsAt > 0L) MaterialTheme.colorScheme.primary else controlText, modifier = Modifier.size(28.dp))
                                         }
+                                    }
+                                }
+                                if (isLiveTV && channelVariants.size > 1) {
+                                    val focused = showControls && currentDpadZone == DpadZone.CONTROLS &&
+                                            currentCentreButtons.getOrNull(currentCentreIndex) == "quality"
+                                    Box(
+                                        modifier = Modifier
+                                            .size(52.dp)
+                                            .clip(CircleShape)
+                                            .background(controlBg)
+                                            .then(if (focused) Modifier.border(2.dp, focusBorder, CircleShape).background(focusBgTint) else Modifier)
+                                            .clickable { cycleQuality() },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = channelVariants.getOrNull(activeQualityIndex)?.first ?: "",
+                                            color = controlText,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
                                     }
                                 }
                                 if (onOpenMultiScreen != null) {
@@ -2261,94 +2332,6 @@ fun PlayerScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TextButton(onClick = { subtitleDelayMs = 0 }) { Text("Reset") }
                             Button(onClick = { showSubtitleDelayDialog = false }) { Text("Done") }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Quality picker ────────────────────────────────────────────────────
-        if (showQualityPicker && channelVariants.isNotEmpty()) {
-            val qualityFRs = remember(channelVariants.size) { List(channelVariants.size) { FocusRequester() } }
-            val currentIdx = channelVariants.indexOfFirst { it.second == channelUrl }.coerceAtLeast(0)
-            LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(100)
-                try { qualityFRs.getOrNull(currentIdx)?.requestFocus() } catch (_: Exception) {}
-            }
-            Dialog(onDismissRequest = { showQualityPicker = false }) {
-                Card(
-                    modifier = Modifier.widthIn(max = 320.dp),
-                    shape    = RoundedCornerShape(16.dp),
-                    colors   = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Select Quality", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        channelVariants.forEachIndexed { idx, (tag, url, fullName) ->
-                            val isCurrent = url == channelUrl
-                            var isFocused by remember { mutableStateOf(false) }
-                            fun switchToQuality() {
-                                activeTitleState.value = fullName
-                                showQualityPicker = false
-                                val newItem = MediaItem.Builder().setUri(url)
-                                    .setMediaMetadata(
-                                        androidx.media3.common.MediaMetadata.Builder()
-                                            .setTitle(fullName)
-                                            .setSubtitle(nowPlayingSubtitle)
-                                            .build()
-                                    ).build()
-                                player?.setMediaItem(newItem)
-                                player?.prepare()
-                                player?.play()
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(qualityFRs[idx])
-                                    .onFocusChanged { isFocused = it.isFocused }
-                                    .onKeyEvent { e ->
-                                        if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
-                                        when (e.key) {
-                                            Key.DirectionUp -> {
-                                                val prev = if (idx > 0) idx - 1 else qualityFRs.lastIndex
-                                                try { qualityFRs[prev].requestFocus() } catch (_: Exception) {}
-                                                true
-                                            }
-                                            Key.DirectionDown -> {
-                                                val next = if (idx < qualityFRs.lastIndex) idx + 1 else 0
-                                                try { qualityFRs[next].requestFocus() } catch (_: Exception) {}
-                                                true
-                                            }
-                                            Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> { switchToQuality(); true }
-                                            else -> false
-                                        }
-                                    }
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { switchToQuality() },
-                                color = when {
-                                    isFocused -> MaterialTheme.colorScheme.primaryContainer
-                                    isCurrent -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                    else      -> MaterialTheme.colorScheme.surfaceVariant
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text       = tag,
-                                        style      = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (isFocused || isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                                        color      = if (isFocused || isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
-                                                     else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    if (isCurrent) Icon(Icons.Default.Check, null,
-                                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                                }
-                            }
                         }
                     }
                 }

@@ -754,7 +754,7 @@ class EPGGridView @JvmOverloads constructor(
                 if (focusedRowIndex < channels.size - 1) {
                     focusedRowIndex++; focusedProgramIndex = -1
                     ensureRowVisible(focusedRowIndex); clampScroll(); invalidate(); notifyFocusedProgramChanged(); true
-                } else false
+                } else true
             }
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (focusedRowIndex > 0) {
