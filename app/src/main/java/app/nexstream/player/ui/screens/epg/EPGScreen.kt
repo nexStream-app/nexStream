@@ -249,10 +249,10 @@ private fun EPGContent(
     LaunchedEffect(showPlayer) { showPlayerRef.value = showPlayer }
 
     val showMiniPlayerRef = remember { mutableStateOf(false) }
-    LaunchedEffect(showMiniPlayer) { showMiniPlayerRef.value = showMiniPlayer }
+    showMiniPlayerRef.value = showMiniPlayer
 
     val playerChannelRef = remember { mutableStateOf<ChannelEntity?>(null) }
-    LaunchedEffect(playerChannel) { playerChannelRef.value = playerChannel }
+    playerChannelRef.value = playerChannel
 
     val channels = remember(allChannels, selectedCategory, groupChannelIds, blockedTvCategories, watchlistIds) {
         val trimmedBlocked = blockedTvCategories.map { it.trim() }.toSet()

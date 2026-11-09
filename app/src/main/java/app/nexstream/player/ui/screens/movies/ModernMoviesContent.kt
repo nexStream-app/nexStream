@@ -60,7 +60,7 @@ fun ModernMoviesContent(
     LaunchedEffect(movies) {
         val (popular, recent) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             Pair(
-                movies.sortedByDescending { it.rating?.toDoubleOrNull() ?: 0.0 }.take(12),
+                movies.sortedByDescending { it.rating?.toDoubleOrNull()?.takeIf { r -> r > 0.0 } ?: 0.0 }.take(12),
                 movies.sortedByDescending { it.releaseDate?.takeIf { d -> d.isNotBlank() } ?: "0000-00-00" }.take(24)
             )
         }

@@ -181,7 +181,7 @@ fun SeriesScreen(
             when (sortOrder) {
                 SeriesSortOrder.A_Z            -> filtered.sortedBy { it.name.lowercase() }
                 SeriesSortOrder.Z_A            -> filtered.sortedByDescending { it.name.lowercase() }
-                SeriesSortOrder.RATING         -> filtered.sortedByDescending { it.rating?.toDoubleOrNull() ?: -1.0 }
+                SeriesSortOrder.RATING         -> filtered.sortedByDescending { it.rating?.toDoubleOrNull()?.takeIf { r -> r > 0.0 } ?: -1.0 }
                 SeriesSortOrder.RELEASE_DATE_DESC -> filtered.sortedWith(
                     compareByDescending<SeriesGridItem> { parseSeriesReleaseDateSortKey(it.releaseDate) }
                         .thenByDescending { it.addedAt }

@@ -223,7 +223,7 @@ fun MoviesScreen(
             when (sortOrder) {
                 MovieSortOrder.A_Z             -> filtered.sortedBy { it.name.lowercase() }
                 MovieSortOrder.Z_A             -> filtered.sortedByDescending { it.name.lowercase() }
-                MovieSortOrder.RATING          -> filtered.sortedByDescending { it.rating?.toDoubleOrNull() ?: -1.0 }
+                MovieSortOrder.RATING          -> filtered.sortedByDescending { it.rating?.toDoubleOrNull()?.takeIf { r -> r > 0.0 } ?: -1.0 }
                 MovieSortOrder.RELEASE_DATE_DESC -> filtered.sortedByDescending { parseReleaseDateSortKey(it.releaseDate) }
                 MovieSortOrder.RELEASE_DATE_ASC  -> filtered.sortedBy { parseReleaseDateSortKey(it.releaseDate).let { k -> if (k == 0L) Long.MAX_VALUE else k } }
                 MovieSortOrder.AGE_RATING_ASC -> filtered.sortedWith(

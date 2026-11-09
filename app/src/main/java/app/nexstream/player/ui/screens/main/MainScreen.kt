@@ -33,7 +33,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
@@ -1879,6 +1883,7 @@ private fun MainContentArea(
     isRefreshingSports: Boolean,
     sportsEditTick: Int = 0,
     onGuideCategoryChange: (String?) -> Unit = {},
+    onEpgHeroUrlChange: (String?) -> Unit = {},
 ) {
     var showMultiScreen by remember { mutableStateOf(false) }
     val contentUiStyle = LocalUiStyle.current
@@ -2554,6 +2559,7 @@ private fun MainContentArea(
                     onFocusUp               = onEpgFocusUp,
                     onChannelPlay           = { url, name -> onPlayerLaunch(url, null, null, null, 0L, name, null, null) },
                     onCategorySelect        = onGuideCategoryChange,
+                    onHeroUrlChange         = onEpgHeroUrlChange,
                 )
             }
             AppRoute.LiveTV -> Unit // handled by GlassGuide block above the when()
@@ -2752,6 +2758,34 @@ private fun ModernMainLayout(
     val onPanelBack: () -> Unit = { setZone(Zone.RAIL); incrSidebarRefocusTick() }
     val onRailBack: () -> Unit  = { setZone(Zone.RAIL); incrSidebarRefocusTick() }
 
+    var epgHeroUrl by remember { mutableStateOf<String?>(null) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Base EPG colour prevents black flash while artwork loads
+        if (useGlassNav) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF0D0B07)))
+        }
+        // Full-screen EPG artwork behind nav bar + content (Guide only)
+        if (useGlassNav && epgHeroUrl != null) {
+            AsyncImage(
+                model              = epgHeroUrl,
+                contentDescription = null,
+                contentScale       = ContentScale.Crop,
+                modifier           = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f   to Color(0x990D0B07),
+                            0.4f to Color(0xCC0D0B07),
+                            1f   to Color(0xF00D0B07),
+                        )
+                    )
+            )
+        }
+
     androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
         if (!showPlayer && !epgPlayerVisible) {
             if (useGlassNav) {
@@ -2842,7 +2876,10 @@ private fun ModernMainLayout(
         }
         MainContentArea(
             modifier = Modifier.weight(1f).fillMaxWidth()
-                .background(androidx.compose.material3.MaterialTheme.colorScheme.background)
+                .then(
+                    if (useGlassNav && epgHeroUrl != null) Modifier
+                    else Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.background)
+                )
                 .focusRequester(contentFR),
             currentRoute          = currentRoute,
             zone                  = zone,
@@ -2949,6 +2986,8 @@ private fun ModernMainLayout(
             isRefreshingSports           = isRefreshingSports,
             sportsEditTick               = sportsEditTick,
             onGuideCategoryChange        = setSelectedGuideCategory,
+            onEpgHeroUrlChange           = { epgHeroUrl = it },
         )
     }
+    } // Box
 }

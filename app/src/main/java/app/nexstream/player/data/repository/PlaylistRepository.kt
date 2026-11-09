@@ -984,7 +984,8 @@ class PlaylistRepository @Inject constructor(
                             director = stream.director,
                             genre = stream.genre,
                             releaseDate = stream.releaseDate,
-                            rating = stream.rating,
+                            rating = stream.rating?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }
+                                ?: stream.rating5Based?.takeIf { it > 0.0 }?.let { "%.1f".format(it * 2.0) },
                             duration = stream.duration,
                             categoryId = stream.categoryId,
                             categoryName = categoryName,
