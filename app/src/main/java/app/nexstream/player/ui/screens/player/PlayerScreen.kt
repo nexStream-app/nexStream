@@ -195,6 +195,8 @@ fun PlayerScreen(
     val activeTitle        = activeTitleState.value
     var activeQualityIndex by remember { mutableStateOf(0) }
     val catchupSeekTarget  = remember { mutableStateOf(0L) }
+    val catchupBaseOffset  = remember { mutableStateOf(0L) }  // ms offset from original URL start after last rebuild
+    val catchupSeekJobRef  = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var audioCodecName    by remember { mutableStateOf<String?>(null) }
     var bufferHealthMs    by remember { mutableLongStateOf(0L) }
 
@@ -745,10 +747,13 @@ fun PlayerScreen(
                         else scope.launch { delay(800L); onBack() }
                     }
                     if (isCatchup) {
-                        val seekTarget = catchupSeekTarget.value
-                        val newUrl = if (catchupDuration > 0L && p.currentPosition < catchupDuration - 30_000L && seekTarget > 0L)
-                            rebuildTimeshiftUrl(channelUrl, seekTarget) else null
+                        val effectivePos = catchupBaseOffset.value + p.currentPosition
+                        val effectiveDur = catchupDuration.takeIf { it > 0L } ?: Long.MAX_VALUE
+                        val newUrl = if (effectivePos < effectiveDur - 30_000L)
+                            rebuildTimeshiftUrl(channelUrl, effectivePos) else null
                         if (newUrl != null) {
+                            catchupBaseOffset.value = effectivePos
+                            catchupSeekTarget.value = effectivePos
                             scope.launch { delay(800L); p.setMediaItem(MediaItem.Builder().setUri(newUrl).setMediaMetadata(p.currentMediaItem?.mediaMetadata ?: androidx.media3.common.MediaMetadata.EMPTY).build()); p.prepare(); p.play() }
                         } else {
                             viewModel.clearCatchupPosition(channelUrl, profileId)
@@ -780,13 +785,19 @@ fun PlayerScreen(
 
                 if (autoRetryCount < maxAutoRetries) {
                     autoRetryCount++
-                    val savedPos = if (isCatchup || isVod) (p.currentPosition.takeIf { it > 0L } ?: catchupSeekTarget.value.takeIf { it > 0L }) else null
+                    val catchupEffectivePos = if (isCatchup) catchupBaseOffset.value + (p.currentPosition.takeIf { it > 0L } ?: 0L) else null
+                    val savedPos = when {
+                        isCatchup -> (catchupEffectivePos ?: 0L).takeIf { it > 0L } ?: catchupSeekTarget.value.takeIf { it > 0L }
+                        isVod -> p.currentPosition.takeIf { it > 0L }
+                        else -> null
+                    }
                     android.util.Log.d("PlayerScreen", "Auto-retry $autoRetryCount/$maxAutoRetries after error: ${error.message}")
                     scope.launch {
                         val delay = if (autoRetryCount <= 3) 1500L * autoRetryCount else 10_000L
                         kotlinx.coroutines.delay(delay)
                         val newUrl = if (isCatchup && savedPos != null) rebuildTimeshiftUrl(channelUrl, savedPos) else null
                         if (newUrl != null) {
+                            catchupBaseOffset.value = savedPos!!
                             p.setMediaItem(MediaItem.Builder().setUri(newUrl).setMediaMetadata(p.currentMediaItem?.mediaMetadata ?: androidx.media3.common.MediaMetadata.EMPTY).build())
                         } else if (!isCatchup && !isVod) {
                             p.seekToDefaultPosition()
@@ -834,16 +845,26 @@ fun PlayerScreen(
         }
     }
 
-    // Buffering watchdog: reconnect if stuck — 30s for live TV, 60s for VOD/catchup
+    // Buffering watchdog: reconnect if stuck — 30s for live TV, 60s for VOD, 5s for catchup-after-seek
     LaunchedEffect(isBuffering) {
         if (!isBuffering || hasError) return@LaunchedEffect
-        val timeout = if (isCatchup || isVod) 60_000L else 30_000L
+        val timeout = when {
+            isCatchup && catchupSeekTarget.value > 0L -> 5_000L
+            isCatchup || isVod -> 60_000L
+            else -> 30_000L
+        }
         kotlinx.coroutines.delay(timeout)
         android.util.Log.d("nexPlayer", "Buffering watchdog: reconnecting after ${timeout / 1000}s stall (live=${!isCatchup && !isVod})")
         player?.let { p ->
-            val savedPos = if (isCatchup || isVod) (p.currentPosition.takeIf { it > 0L } ?: catchupSeekTarget.value.takeIf { it > 0L }) else null
+            val catchupEffectivePos = if (isCatchup) catchupBaseOffset.value + (p.currentPosition.takeIf { it >= 0L } ?: 0L) else null
+            val savedPos = when {
+                isCatchup -> (catchupEffectivePos ?: 0L).takeIf { it > 0L } ?: catchupSeekTarget.value.takeIf { it > 0L }
+                isVod -> p.currentPosition.takeIf { it > 0L }
+                else -> null
+            }
             val newUrl = if (isCatchup && savedPos != null) rebuildTimeshiftUrl(channelUrl, savedPos) else null
             if (newUrl != null) {
+                catchupBaseOffset.value = savedPos!!
                 p.setMediaItem(MediaItem.Builder().setUri(newUrl).setMediaMetadata(p.currentMediaItem?.mediaMetadata ?: androidx.media3.common.MediaMetadata.EMPTY).build())
             } else if (!isCatchup && !isVod) {
                 p.seekToDefaultPosition()
@@ -1034,6 +1055,38 @@ fun PlayerScreen(
         player?.play()
     }
 
+    // Rebuild timeshift URL at the given offset and restart — avoids HTTP byte-range seek hang
+    fun performCatchupSeek(offsetMs: Long) {
+        catchupSeekJobRef.value?.cancel()
+        catchupSeekJobRef.value = null
+        val clamped = offsetMs.coerceIn(0L, catchupDuration.takeIf { it > 0L } ?: Long.MAX_VALUE)
+        catchupSeekTarget.value = clamped
+        val newUrl = rebuildTimeshiftUrl(channelUrl, clamped)
+        if (newUrl != null) {
+            catchupBaseOffset.value = clamped
+            player?.setMediaItem(
+                MediaItem.Builder().setUri(newUrl)
+                    .setMediaMetadata(
+                        androidx.media3.common.MediaMetadata.Builder()
+                            .setTitle(nowPlayingTitle).setSubtitle(nowPlayingSubtitle).build()
+                    ).build()
+            )
+            player?.prepare(); player?.play()
+        } else {
+            player?.seekTo((clamped - catchupBaseOffset.value).coerceAtLeast(0L))
+        }
+    }
+
+    // Debounced seek: updates the visual position immediately but waits 1s before rebuilding URL
+    fun scheduleCatchupSeek(offsetMs: Long) {
+        catchupSeekTarget.value = offsetMs
+        catchupSeekJobRef.value?.cancel()
+        catchupSeekJobRef.value = scope.launch {
+            kotlinx.coroutines.delay(1_000L)
+            performCatchupSeek(offsetMs)
+        }
+    }
+
     // Options panel button list — secondary controls accessed via the ↑ options button
     val optionsButtons by remember { derivedStateOf {
         buildList {
@@ -1139,6 +1192,9 @@ fun PlayerScreen(
                 "rewind"    -> if (isCasting) {
                     val np = (castPositionMs - 60_000L).coerceAtLeast(0L)
                     castPositionMs = np; castManager.seekTo(np)
+                } else if (isCatchup) {
+                    val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L)
+                    performCatchupSeek((ep - 60_000L).coerceAtLeast(0L))
                 } else player?.seekBack()
                 "playpause" -> if (isCasting) {
                     if (castIsPlaying) { castManager.pause(); castIsPlaying = false }
@@ -1150,6 +1206,10 @@ fun PlayerScreen(
                     val dur = player?.duration ?: Long.MAX_VALUE
                     val np = (castPositionMs + 60_000L).coerceAtMost(dur)
                     castPositionMs = np; castManager.seekTo(np)
+                } else if (isCatchup) {
+                    val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L)
+                    val cap = catchupDuration.takeIf { it > 0L } ?: (player?.duration ?: Long.MAX_VALUE)
+                    performCatchupSeek((ep + 60_000L).coerceAtMost(cap))
                 } else player?.seekForward()
                 "next"      -> { showNextEpisodePrompt = false; currentNextEpisode?.let { onPlayNextEpisode?.invoke(it) } }
                 "ch_next"   -> { onNextChannel?.invoke() }
@@ -1216,6 +1276,7 @@ fun PlayerScreen(
                         if (hasScrubbing) {
                             showControls = true
                             if (isCasting) { val dur = player?.duration ?: Long.MAX_VALUE; val np = (castPositionMs + 10_000L).coerceAtMost(dur); castPositionMs = np; castManager.seekTo(np) }
+                            else if (isCatchup) { val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L); val cap = catchupDuration.takeIf { it > 0L } ?: Long.MAX_VALUE; performCatchupSeek((ep + 60_000L).coerceAtMost(cap)) }
                             else player?.seekForward()
                         }; true
                     }
@@ -1223,6 +1284,7 @@ fun PlayerScreen(
                         if (hasScrubbing) {
                             showControls = true
                             if (isCasting) { val np = (castPositionMs - 10_000L).coerceAtLeast(0L); castPositionMs = np; castManager.seekTo(np) }
+                            else if (isCatchup) { val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L); performCatchupSeek((ep - 60_000L).coerceAtLeast(0L)) }
                             else player?.seekBack()
                         }; true
                     }
@@ -1264,11 +1326,12 @@ fun PlayerScreen(
                         DpadZone.OPTIONS  -> { if (currentOptionsIndex > 0) optionsIndex--; controlsInteractionTick++; true }
                         DpadZone.CONTROLS -> { if (currentCentreIndex > 0) centreIndex--; controlsInteractionTick++; true }
                         DpadZone.SLIDER   -> {
-                            val duration = player?.duration ?: 0L
+                            val duration = if (isCatchup && catchupDuration > 0L) catchupDuration else player?.duration ?: 0L
                             sliderPosition = (sliderPosition - 0.01f).coerceAtLeast(0f)
                             val seekPos = (sliderPosition * duration).toLong()
                             if (isCasting) { castPositionMs = seekPos; castManager.seekTo(seekPos) }
-                            else { if (isCatchup) catchupSeekTarget.value = seekPos; player?.seekTo(seekPos) }
+                            else if (isCatchup) scheduleCatchupSeek(seekPos)
+                            else player?.seekTo(seekPos)
                             controlsInteractionTick++; true
                         }
                     }
@@ -1277,11 +1340,12 @@ fun PlayerScreen(
                         DpadZone.OPTIONS  -> { if (currentOptionsIndex < currentOptionsButtons.size - 1) optionsIndex++; controlsInteractionTick++; true }
                         DpadZone.CONTROLS -> { if (currentCentreIndex < currentCentreButtons.size - 1) centreIndex++; controlsInteractionTick++; true }
                         DpadZone.SLIDER   -> {
-                            val duration = player?.duration ?: 0L
+                            val duration = if (isCatchup && catchupDuration > 0L) catchupDuration else player?.duration ?: 0L
                             sliderPosition = (sliderPosition + 0.01f).coerceAtMost(1f)
                             val seekPos = (sliderPosition * duration).toLong()
                             if (isCasting) { castPositionMs = seekPos; castManager.seekTo(seekPos) }
-                            else { if (isCatchup) catchupSeekTarget.value = seekPos; player?.seekTo(seekPos) }
+                            else if (isCatchup) scheduleCatchupSeek(seekPos)
+                            else player?.seekTo(seekPos)
                             controlsInteractionTick++; true
                         }
                     }
@@ -1292,12 +1356,14 @@ fun PlayerScreen(
                     android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                         if (hasScrubbing) {
                             if (isCasting) { val dur = player?.duration ?: Long.MAX_VALUE; val np = (castPositionMs + 10_000L).coerceAtMost(dur); castPositionMs = np; castManager.seekTo(np) }
+                            else if (isCatchup) { val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L); val cap = catchupDuration.takeIf { it > 0L } ?: Long.MAX_VALUE; performCatchupSeek((ep + 60_000L).coerceAtMost(cap)) }
                             else player?.seekForward()
                         }; true
                     }
                     android.view.KeyEvent.KEYCODE_MEDIA_REWIND -> {
                         if (hasScrubbing) {
                             if (isCasting) { val np = (castPositionMs - 10_000L).coerceAtLeast(0L); castPositionMs = np; castManager.seekTo(np) }
+                            else if (isCatchup) { val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L); performCatchupSeek((ep - 60_000L).coerceAtLeast(0L)) }
                             else player?.seekBack()
                         }; true
                     }
@@ -1727,9 +1793,13 @@ fun PlayerScreen(
                         if (movieId != null || episodeId != null || catchupDuration > 0L || isLocalFile) {
                             LaunchedEffect(effectiveIsPlaying, isDragging, isCasting) {
                                 while (!isDragging) {
-                                    val duration = player?.duration ?: 0L
+                                    val duration = if (isCatchup && catchupDuration > 0L) catchupDuration else player?.duration ?: 0L
                                     if (duration > 0) {
-                                        val pos = if (isCasting) castPositionMs else player?.currentPosition ?: 0L
+                                        val pos = when {
+                                            isCasting -> castPositionMs
+                                            isCatchup -> catchupBaseOffset.value + (player?.currentPosition ?: 0L)
+                                            else -> player?.currentPosition ?: 0L
+                                        }
                                         sliderPosition = pos.toFloat() / duration.toFloat()
                                     }
                                     kotlinx.coroutines.delay(500)
@@ -1742,8 +1812,10 @@ fun PlayerScreen(
                                     onValueChange       = { isDragging = true; sliderPosition = it },
                                     onValueChangeFinished = {
                                         isDragging = false
-                                        val seekPos = (sliderPosition * (player?.duration ?: 0L)).toLong()
+                                        val dur = if (isCatchup && catchupDuration > 0L) catchupDuration else player?.duration ?: 0L
+                                        val seekPos = (sliderPosition * dur).toLong()
                                         if (isCasting) { castPositionMs = seekPos; castManager.seekTo(seekPos) }
+                                        else if (isCatchup) performCatchupSeek(seekPos)
                                         else player?.seekTo(seekPos)
                                     },
                                     colors = SliderDefaults.colors(
@@ -1926,6 +1998,7 @@ fun PlayerScreen(
                                         IconButton(
                                             onClick = {
                                                 if (isCasting) { val np = (castPositionMs - 60_000L).coerceAtLeast(0L); castPositionMs = np; castManager.seekTo(np) }
+                                                else if (isCatchup) { val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L); performCatchupSeek((ep - 60_000L).coerceAtLeast(0L)) }
                                                 else player?.seekBack()
                                             },
                                             modifier = Modifier.size(52.dp)
@@ -1982,6 +2055,7 @@ fun PlayerScreen(
                                         IconButton(
                                             onClick = {
                                                 if (isCasting) { val dur = player?.duration ?: Long.MAX_VALUE; val np = (castPositionMs + 60_000L).coerceAtMost(dur); castPositionMs = np; castManager.seekTo(np) }
+                                                else if (isCatchup) { val ep = catchupBaseOffset.value + (player?.currentPosition ?: 0L); val cap = catchupDuration.takeIf { it > 0L } ?: (player?.duration ?: Long.MAX_VALUE); performCatchupSeek((ep + 60_000L).coerceAtMost(cap)) }
                                                 else player?.seekForward()
                                             },
                                             modifier = Modifier.size(52.dp)
