@@ -329,23 +329,19 @@ fun MainScreen(
     }
     val isReseller = viewModel.isReseller
     val settingsSubCategories: List<String> = remember {
-        buildList {
-            add("Playlists"); add("Appearance"); add("Player")
-            add("Sync")
-            add("Licence"); add("Account"); add("Profiles"); add("Navigation"); add("Language"); add("Network"); add("About")
-        }
+        listOf("About", "Appearance", "Groups", "Language", "Licence", "Navigation", "Player", "Playlists", "Profiles", "Sync")
     }
     val settingsLabelToRoute: Map<String, AppRoute> = remember { mapOf(
-        "Playlists"  to AppRoute.SettingsPlaylists,
-        "Appearance" to AppRoute.SettingsAppearance,
-        "Player"     to AppRoute.SettingsPlayer,
-        "Sync"       to AppRoute.SettingsSyncSettings,
-        "Licence"    to AppRoute.SettingsLicence,
-        "Account"    to AppRoute.SettingsAccount,
-        "Profiles"   to AppRoute.SettingsProfiles,
-        "Navigation" to AppRoute.SettingsNavigation,
-        "Language"   to AppRoute.SettingsLanguage,
         "About"      to AppRoute.SettingsAbout,
+        "Appearance" to AppRoute.SettingsAppearance,
+        "Groups"     to AppRoute.SettingsChannelGroups,
+        "Language"   to AppRoute.SettingsLanguage,
+        "Licence"    to AppRoute.SettingsLicence,
+        "Navigation" to AppRoute.SettingsNavigation,
+        "Player"     to AppRoute.SettingsPlayer,
+        "Playlists"  to AppRoute.SettingsPlaylists,
+        "Profiles"   to AppRoute.SettingsProfiles,
+        "Sync"       to AppRoute.SettingsSyncSettings,
     ) }
     val selectedSettingsLabel = remember(currentRoute) {
         settingsLabelToRoute.entries.firstOrNull { (_, route) -> route == currentRoute }?.key

@@ -43,7 +43,6 @@ fun SettingsMenuScreen(
     appearanceFocusRequester: FocusRequester? = null,
     licenceFocusRequester: FocusRequester? = null,
     playerFocusRequester: FocusRequester? = null,
-    accountFocusRequester: FocusRequester? = null,
     viewModel: LicenceViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -52,36 +51,36 @@ fun SettingsMenuScreen(
     val scope = rememberCoroutineScope()
 
     // Resolve string resources in composable scope so they update on locale change
-    val strPlaylists       = stringResource(R.string.settings_menu_playlists_title)
-    val strPlaylistsSub    = stringResource(R.string.settings_menu_playlists_subtitle)
+    val strAbout           = stringResource(R.string.settings_menu_about_title)
+    val strAboutSub        = stringResource(R.string.settings_menu_about_subtitle)
     val strAppearance      = stringResource(R.string.settings_menu_appearance_title)
     val strAppearanceSub   = stringResource(R.string.settings_menu_appearance_subtitle)
-    val strPlayer          = stringResource(R.string.settings_menu_player_title)
-    val strPlayerSub       = stringResource(R.string.settings_menu_player_subtitle)
+    val strGroups          = stringResource(R.string.settings_menu_channel_groups_title)
+    val strGroupsSub       = stringResource(R.string.settings_menu_channel_groups_subtitle)
+    val strLanguage        = stringResource(R.string.settings_menu_language_title)
+    val strLanguageSub     = stringResource(R.string.settings_menu_language_subtitle)
     val strLicence         = stringResource(R.string.settings_menu_licence_title)
     val strLicenceActive   = stringResource(R.string.settings_menu_licence_subtitle_active)
     val strLicenceInactive = stringResource(R.string.settings_menu_licence_subtitle_inactive)
-    val strAccount         = stringResource(R.string.settings_menu_account_title)
-    val strAccountSub      = stringResource(R.string.settings_menu_account_subtitle)
+    val strNavigation      = stringResource(R.string.settings_menu_navigation_title)
+    val strNavigationSub   = stringResource(R.string.settings_menu_navigation_subtitle)
+    val strPlayer          = stringResource(R.string.settings_menu_player_title)
+    val strPlayerSub       = stringResource(R.string.settings_menu_player_subtitle)
+    val strPlaylists       = stringResource(R.string.settings_menu_playlists_title)
+    val strPlaylistsSub    = stringResource(R.string.settings_menu_playlists_subtitle)
     val strProfiles        = stringResource(R.string.settings_menu_profiles_title)
     val strProfilesSub     = stringResource(R.string.settings_menu_profiles_subtitle)
     val strSync            = stringResource(R.string.settings_menu_sync_title)
     val strSyncSub         = stringResource(R.string.settings_menu_sync_subtitle)
-    val strNavigation      = stringResource(R.string.settings_menu_navigation_title)
-    val strNavigationSub   = stringResource(R.string.settings_menu_navigation_subtitle)
-    val strLanguage        = stringResource(R.string.settings_menu_language_title)
-    val strLanguageSub     = stringResource(R.string.settings_menu_language_subtitle)
-    val strAbout           = stringResource(R.string.settings_menu_about_title)
-    val strAboutSub        = stringResource(R.string.settings_menu_about_subtitle)
 
     val items = remember(uiState, strLicenceActive, strLicenceInactive) {
         listOf(
             MenuItemData(
-                title = strPlaylists,
-                subtitle = strPlaylistsSub,
-                icon = Icons.Default.List,
-                focusRequester = playlistsFocusRequester,
-                route = AppRoute.SettingsPlaylists
+                title = strAbout,
+                subtitle = strAboutSub,
+                icon = Icons.Default.Info,
+                focusRequester = null,
+                route = AppRoute.SettingsAbout
             ),
             MenuItemData(
                 title = strAppearance,
@@ -91,11 +90,18 @@ fun SettingsMenuScreen(
                 route = AppRoute.SettingsAppearance
             ),
             MenuItemData(
-                title = strPlayer,
-                subtitle = strPlayerSub,
-                icon = Icons.Default.PlayCircle,
-                focusRequester = playerFocusRequester,
-                route = AppRoute.SettingsPlayer
+                title = strGroups,
+                subtitle = strGroupsSub,
+                icon = Icons.Default.Category,
+                focusRequester = null,
+                route = AppRoute.SettingsChannelGroups
+            ),
+            MenuItemData(
+                title = strLanguage,
+                subtitle = strLanguageSub,
+                icon = Icons.Default.Language,
+                focusRequester = null,
+                route = AppRoute.SettingsLanguage
             ),
             MenuItemData(
                 title = strLicence,
@@ -108,11 +114,25 @@ fun SettingsMenuScreen(
                 route = AppRoute.SettingsLicence
             ),
             MenuItemData(
-                title = strAccount,
-                subtitle = strAccountSub,
-                icon = Icons.Default.ManageAccounts,
-                focusRequester = accountFocusRequester,
-                route = AppRoute.SettingsAccount
+                title = strNavigation,
+                subtitle = strNavigationSub,
+                icon = Icons.Default.Reorder,
+                focusRequester = null,
+                route = AppRoute.SettingsNavigation
+            ),
+            MenuItemData(
+                title = strPlayer,
+                subtitle = strPlayerSub,
+                icon = Icons.Default.PlayCircle,
+                focusRequester = playerFocusRequester,
+                route = AppRoute.SettingsPlayer
+            ),
+            MenuItemData(
+                title = strPlaylists,
+                subtitle = strPlaylistsSub,
+                icon = Icons.Default.List,
+                focusRequester = playlistsFocusRequester,
+                route = AppRoute.SettingsPlaylists
             ),
             MenuItemData(
                 title = strProfiles,
@@ -128,27 +148,6 @@ fun SettingsMenuScreen(
                 focusRequester = null,
                 route = AppRoute.SettingsSyncSettings
             ),
-            MenuItemData(
-                title = strNavigation,
-                subtitle = strNavigationSub,
-                icon = Icons.Default.Reorder,
-                focusRequester = null,
-                route = AppRoute.SettingsNavigation
-            ),
-            MenuItemData(
-                title = strLanguage,
-                subtitle = strLanguageSub,
-                icon = Icons.Default.Language,
-                focusRequester = null,
-                route = AppRoute.SettingsLanguage
-            ),
-            MenuItemData(
-                title = strAbout,
-                subtitle = strAboutSub,
-                icon = Icons.Default.Info,
-                focusRequester = null,
-                route = AppRoute.SettingsAbout
-            )
         )
     }
 

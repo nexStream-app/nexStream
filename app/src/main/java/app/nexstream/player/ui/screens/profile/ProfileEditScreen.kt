@@ -270,7 +270,7 @@ fun ProfileEditScreen(
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
-                                    if (e == emoji) MaterialTheme.colorScheme.primaryContainer
+                                    if (e == emoji || isFocused) MaterialTheme.colorScheme.primaryContainer
                                     else MaterialTheme.colorScheme.surfaceVariant
                                 )
                                 .border(

@@ -1702,18 +1702,39 @@ class EPGViewModel @Inject constructor(
     private val _isLoadingPrograms = MutableStateFlow(false)
     val isLoadingPrograms: StateFlow<Boolean> = _isLoadingPrograms.asStateFlow()
 
-    private val startOfToday     = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-    private val startOfWindow    = startOfToday - 24 * 60 * 60 * 1000L
-    private val endOfWindow      = startOfToday + 3 * 24 * 60 * 60 * 1000L
-    private val loadedChannelIds = mutableSetOf<String>()
+    private val loadedChannelIds  = mutableSetOf<String>()
+    private val channelFlowJobs   = mutableMapOf<String, kotlinx.coroutines.Job>()
+    private var lastWindowDayMs   = -1L
     private var firstBatchReceived = false
 
+    private fun todayStartMs() = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    private fun computeWindow(): Pair<Long, Long> {
+        val t = todayStartMs()
+        return Pair(t - 24 * 60 * 60 * 1000L, t + 3 * 24 * 60 * 60 * 1000L)
+    }
+
     fun loadProgramsForVisibleChannels(channelIds: List<String>) {
+        val todayMs = todayStartMs()
+        if (lastWindowDayMs != todayMs) {
+            if (lastWindowDayMs != -1L) {
+                channelFlowJobs.values.forEach { it.cancel() }
+                channelFlowJobs.clear()
+                loadedChannelIds.clear()
+                firstBatchReceived = false
+                _programsMap.update { emptyMap() }
+            }
+            lastWindowDayMs = todayMs
+        }
         val newIds = channelIds.filter { it.isNotEmpty() && !loadedChannelIds.contains(it) }
         if (newIds.isEmpty()) return
         if (!firstBatchReceived) _isLoadingPrograms.value = true
         loadedChannelIds.addAll(newIds)
-        viewModelScope.launch {
+        val (startOfWindow, endOfWindow) = computeWindow()
+        val job = viewModelScope.launch {
             repository.getProgramsForChannelsInRange(newIds, startOfWindow, endOfWindow)
                 .collect { programs ->
                     val newEntries = withContext(Dispatchers.Default) {
@@ -1730,6 +1751,7 @@ class EPGViewModel @Inject constructor(
                         val toEvict = merged.size - MAX_PROGRAMS_CHANNELS
                         val evictedKeys = merged.keys.take(toEvict).toSet()
                         loadedChannelIds -= evictedKeys
+                        evictedKeys.forEach { channelFlowJobs.remove(it)?.cancel() }
                         merged.filterKeys { it !in evictedKeys }
                     }
                     if (!firstBatchReceived) {
@@ -1738,9 +1760,12 @@ class EPGViewModel @Inject constructor(
                     }
                 }
         }
+        newIds.forEach { channelFlowJobs[it] = job }
     }
 
     fun resetLoadedChannels() {
+        channelFlowJobs.values.forEach { it.cancel() }
+        channelFlowJobs.clear()
         loadedChannelIds.clear()
         firstBatchReceived = false
         _isLoadingPrograms.value = false

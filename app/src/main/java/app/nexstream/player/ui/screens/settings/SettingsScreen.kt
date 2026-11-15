@@ -48,8 +48,13 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+
+data class XtreamAccountSummary(val expiry: String, val activeConnections: Int, val maxConnections: Int)
 
 @Composable
 fun SettingsScreen(
@@ -65,6 +70,7 @@ fun SettingsScreen(
     val isRefreshingSeries by viewModel.isRefreshingSeries.collectAsState()
     val isRefreshingAll by viewModel.isRefreshingAll.collectAsState()
     val isAnyRefreshing = isRefreshingTV || isRefreshingMovies || isRefreshingSeries || isRefreshingAll
+    val xtreamAccountSummary by viewModel.xtreamAccountSummary.collectAsState()
     val nsTheme = LocalNexStreamTheme.current
     val sTheme = nsTheme.sidebar
     val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
@@ -136,6 +142,7 @@ fun SettingsScreen(
                         isRefreshingAll = isRefreshingAll,
                         isAnyRefreshing = isAnyRefreshing,
                         connectivityStatus = playlistStatus[playlist.id],
+                        accountSummary = xtreamAccountSummary[playlist.id],
                         onToggleEnabled = { viewModel.setPlaylistEnabled(playlist, !playlist.enabled) },
                         onRefreshAll = { viewModel.refreshAll(playlist) },
                         onRefreshTV = { viewModel.refreshTVAndEPG(playlist) },
@@ -243,6 +250,7 @@ private fun PlaylistCard(
     isRefreshingAll: Boolean,
     isAnyRefreshing: Boolean,
     connectivityStatus: Boolean? = null,
+    accountSummary: XtreamAccountSummary? = null,
     onToggleEnabled: () -> Unit,
     onEdit: () -> Unit,
     onRefreshAll: () -> Unit,
@@ -285,6 +293,14 @@ private fun PlaylistCard(
                 }.joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodySmall,
                     color = sTheme.categoryText.copy(alpha = 0.55f), maxLines = 1)
+                if (playlist.type == "XTREAM" && accountSummary != null) {
+                    Text(
+                        text = "${accountSummary.activeConnections}/${accountSummary.maxConnections} connections · Expires ${accountSummary.expiry}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sTheme.categoryText.copy(alpha = 0.55f),
+                        maxLines = 1,
+                    )
+                }
             }
             if (playlistCount > 1) {
                 SettingsFocusableIconButton(
@@ -679,6 +695,9 @@ class SettingsViewModel @Inject constructor(
     private val _playlistStatus = MutableStateFlow<Map<String, Boolean?>>(emptyMap())
     val playlistStatus: StateFlow<Map<String, Boolean?>> = _playlistStatus.asStateFlow()
 
+    private val _xtreamAccountSummary = MutableStateFlow<Map<String, XtreamAccountSummary?>>(emptyMap())
+    val xtreamAccountSummary: StateFlow<Map<String, XtreamAccountSummary?>> = _xtreamAccountSummary.asStateFlow()
+
     private val connectivityClient = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
         .readTimeout(6, TimeUnit.SECONDS)
@@ -689,6 +708,32 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val loaded = playlists.first { it.isNotEmpty() }
             checkPlaylistConnectivity(loaded)
+            fetchXtreamAccountSummaries(loaded)
+        }
+    }
+
+    private fun fetchXtreamAccountSummaries(playlists: List<PlaylistEntity>) {
+        viewModelScope.launch {
+            playlists.filter { it.type == "XTREAM" }.forEach { playlist ->
+                launch(Dispatchers.IO) {
+                    val host     = playlist.xtreamHost     ?: return@launch
+                    val username = playlist.xtreamUsername ?: return@launch
+                    val password = playlist.xtreamPassword ?: return@launch
+                    val info = try { repository.getXtreamAccountInfo(host, username, password) } catch (_: Exception) { return@launch }
+                    if (info == null) return@launch
+                    val expiry = info.userInfo?.expDate?.let { ts ->
+                        ts.toLongOrNull()?.let { epoch ->
+                            SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(epoch * 1000L))
+                        } ?: ts
+                    } ?: "No expiry"
+                    val summary = XtreamAccountSummary(
+                        expiry            = expiry,
+                        activeConnections = info.userInfo?.activeCons?.toIntOrNull() ?: 0,
+                        maxConnections    = info.userInfo?.maxConnections?.toIntOrNull() ?: 0,
+                    )
+                    _xtreamAccountSummary.update { it + (playlist.id to summary) }
+                }
+            }
         }
     }
 
