@@ -525,8 +525,8 @@ fun PlayerScreen(
                 )
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_LOCAL)
-                .setSeekBackIncrementMs(60_000L)
-                .setSeekForwardIncrementMs(60_000L)
+                .setSeekBackIncrementMs(10_000L)
+                .setSeekForwardIncrementMs(10_000L)
                 .setTrackSelector(
                     androidx.media3.exoplayer.trackselection.DefaultTrackSelector(context).apply {
                         setParameters(
@@ -2002,7 +2002,7 @@ fun PlayerScreen(
                                                 else player?.seekBack()
                                             },
                                             modifier = Modifier.size(52.dp)
-                                        ) { Icon(Icons.Default.FastRewind, contentDescription = "Rewind 60s", tint = controlText, modifier = Modifier.size(32.dp)) }
+                                        ) { Icon(Icons.Default.FastRewind, contentDescription = "Rewind 10s", tint = controlText, modifier = Modifier.size(32.dp)) }
                                     }
                                 }
                                 if (hasChannelPrev) {
@@ -2059,7 +2059,7 @@ fun PlayerScreen(
                                                 else player?.seekForward()
                                             },
                                             modifier = Modifier.size(52.dp)
-                                        ) { Icon(Icons.Default.FastForward, contentDescription = "Forward 60s", tint = controlText, modifier = Modifier.size(32.dp)) }
+                                        ) { Icon(Icons.Default.FastForward, contentDescription = "Forward 10s", tint = controlText, modifier = Modifier.size(32.dp)) }
                                     }
                                 }
                             }
