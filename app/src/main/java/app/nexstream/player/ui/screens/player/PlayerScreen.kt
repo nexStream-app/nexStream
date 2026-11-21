@@ -7,6 +7,11 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -1806,6 +1811,15 @@ fun PlayerScreen(
                                 }
                             }
                             val sliderFocused = currentDpadZone == DpadZone.SLIDER && showControls
+                            val bufferPulse by rememberInfiniteTransition(label = "bufferPulse").animateFloat(
+                                initialValue = 1f, targetValue = 0.35f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(700, easing = FastOutSlowInEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "bufferPulseAlpha"
+                            )
+                            val activeTrackAlpha = if (isBuffering) bufferPulse else 1f
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Slider(
                                     value               = sliderPosition,
@@ -1819,8 +1833,8 @@ fun PlayerScreen(
                                         else player?.seekTo(seekPos)
                                     },
                                     colors = SliderDefaults.colors(
-                                        thumbColor         = if (sliderFocused) MaterialTheme.colorScheme.primary else controlText.copy(alpha = 0.8f),
-                                        activeTrackColor   = MaterialTheme.colorScheme.primary,
+                                        thumbColor         = if (sliderFocused) MaterialTheme.colorScheme.primary else controlText.copy(alpha = 0.8f * activeTrackAlpha),
+                                        activeTrackColor   = MaterialTheme.colorScheme.primary.copy(alpha = activeTrackAlpha),
                                         inactiveTrackColor = controlText.copy(alpha = 0.3f)
                                     ),
                                     modifier = Modifier
