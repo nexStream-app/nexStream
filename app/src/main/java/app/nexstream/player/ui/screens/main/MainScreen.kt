@@ -266,6 +266,12 @@ fun MainScreen(
     var selectedPersonForDetail by remember { mutableStateOf<app.nexstream.player.ui.screens.search.PersonResult?>(null) }
     var selectedPersonDetail    by remember { mutableStateOf<app.nexstream.player.ui.screens.search.PersonDetail?>(null) }
     var isLoadingPersonDetail   by remember { mutableStateOf(false) }
+    var selectedCatchUpProgramme  by remember { mutableStateOf<String?>(null) }
+    var selectedCatchUpPosterUrl  by remember { mutableStateOf<String?>(null) }
+    var selectedCatchUpEpisodes   by remember { mutableStateOf<List<app.nexstream.player.data.local.entity.ProgramEntity>>(emptyList()) }
+    var selectedCatchUpChannels   by remember { mutableStateOf<List<app.nexstream.player.data.local.entity.ChannelEntity>>(emptyList()) }
+    var selectedCatchUpBookmarked by remember { mutableStateOf(false) }
+    var selectedCatchUpPlaylist   by remember { mutableStateOf<String?>(null) }
 
     // Load person detail whenever we navigate to PeopleDetail
     LaunchedEffect(selectedPersonForDetail) {
@@ -925,6 +931,22 @@ fun MainScreen(
                 onNavigateToPeopleDetail    = { person -> selectedPersonForDetail = person; currentRoute = AppRoute.PeopleDetail },
                 seriesViewModel             = seriesViewModel,
                 movieViewModel              = movieViewModel,
+                selectedCatchUpProgramme    = selectedCatchUpProgramme,
+                selectedCatchUpPosterUrl    = selectedCatchUpPosterUrl,
+                selectedCatchUpEpisodes     = selectedCatchUpEpisodes,
+                selectedCatchUpChannels     = selectedCatchUpChannels,
+                selectedCatchUpBookmarked   = selectedCatchUpBookmarked,
+                selectedCatchUpPlaylist     = selectedCatchUpPlaylist,
+                catchUpViewModel            = catchUpViewModel,
+                onNavigateToCatchUpDetail   = { name, poster, eps, chans, bookmarked, playlist ->
+                    selectedCatchUpProgramme  = name
+                    selectedCatchUpPosterUrl  = poster
+                    selectedCatchUpEpisodes   = eps
+                    selectedCatchUpChannels   = chans
+                    selectedCatchUpBookmarked = bookmarked
+                    selectedCatchUpPlaylist   = playlist
+                    currentRoute = AppRoute.CatchUpDetail
+                },
             )
 
         if (scrimAlpha > 0f) {
@@ -1145,6 +1167,15 @@ private fun ClassicMainLayout(
     onNavigateToPeopleDetail: (app.nexstream.player.ui.screens.search.PersonResult) -> Unit,
     seriesViewModel: app.nexstream.player.ui.screens.series.SeriesViewModel,
     movieViewModel: app.nexstream.player.ui.screens.movies.MoviesViewModel,
+    // CatchUp detail state
+    selectedCatchUpProgramme: String?,
+    selectedCatchUpPosterUrl: String?,
+    selectedCatchUpEpisodes: List<app.nexstream.player.data.local.entity.ProgramEntity>,
+    selectedCatchUpChannels: List<app.nexstream.player.data.local.entity.ChannelEntity>,
+    selectedCatchUpBookmarked: Boolean,
+    selectedCatchUpPlaylist: String?,
+    catchUpViewModel: app.nexstream.player.ui.screens.catchup.CatchUpViewModel,
+    onNavigateToCatchUpDetail: (programmeName: String, posterUrl: String?, episodes: List<app.nexstream.player.data.local.entity.ProgramEntity>, channels: List<app.nexstream.player.data.local.entity.ChannelEntity>, isBookmarked: Boolean, playlistName: String?) -> Unit,
 ) {
     // Compose complex Sidebar callbacks from setters
     val onPanelExpandedChange: (Boolean, AppRoute?) -> Unit = { expanded, route ->
@@ -1442,6 +1473,14 @@ private fun ClassicMainLayout(
             onNavigateToPeopleDetail = onNavigateToPeopleDetail,
             seriesViewModel         = seriesViewModel,
             movieViewModel          = movieViewModel,
+            selectedCatchUpProgramme    = selectedCatchUpProgramme,
+            selectedCatchUpPosterUrl    = selectedCatchUpPosterUrl,
+            selectedCatchUpEpisodes     = selectedCatchUpEpisodes,
+            selectedCatchUpChannels     = selectedCatchUpChannels,
+            selectedCatchUpBookmarked   = selectedCatchUpBookmarked,
+            selectedCatchUpPlaylist     = selectedCatchUpPlaylist,
+            catchUpViewModel            = catchUpViewModel,
+            onNavigateToCatchUpDetail   = onNavigateToCatchUpDetail,
         )
     }
 }
@@ -1633,6 +1672,15 @@ private fun MainContentArea(
     onNavigateToPeopleDetail: (app.nexstream.player.ui.screens.search.PersonResult) -> Unit,
     seriesViewModel: app.nexstream.player.ui.screens.series.SeriesViewModel,
     movieViewModel: app.nexstream.player.ui.screens.movies.MoviesViewModel,
+    // CatchUp detail state
+    selectedCatchUpProgramme: String?,
+    selectedCatchUpPosterUrl: String?,
+    selectedCatchUpEpisodes: List<app.nexstream.player.data.local.entity.ProgramEntity>,
+    selectedCatchUpChannels: List<app.nexstream.player.data.local.entity.ChannelEntity>,
+    selectedCatchUpBookmarked: Boolean,
+    selectedCatchUpPlaylist: String?,
+    catchUpViewModel: app.nexstream.player.ui.screens.catchup.CatchUpViewModel,
+    onNavigateToCatchUpDetail: (programmeName: String, posterUrl: String?, episodes: List<app.nexstream.player.data.local.entity.ProgramEntity>, channels: List<app.nexstream.player.data.local.entity.ChannelEntity>, isBookmarked: Boolean, playlistName: String?) -> Unit,
 ) {
     var showMultiScreen by remember { mutableStateOf(false) }
 
@@ -1835,6 +1883,7 @@ private fun MainContentArea(
                 onKeyboardDismissedEmpty  = onKeyboardCatchUpDismissedEmpty,
                 onDownloadEpisode         = onDownloadCatchUp,
                 onDateSelect          = onCatchUpDateChange,
+                onNavigateToCatchUpDetail = onNavigateToCatchUpDetail,
                 onPlayTimeshift       = { streamUrl, programmeName, subtitle, description, durationMs ->
                     onCatchUpPlay(streamUrl, programmeName, subtitle, description, durationMs)
                 }
@@ -2024,12 +2073,17 @@ private fun MainContentArea(
                     seriesViewModel.progressRepository.getEpisodeProgressForSeries(activeProfileId, series.id)
                 }.collectAsState(initial = emptyMap())
                 val playlists2 by seriesViewModel.playlists.collectAsState()
+                var isLoadingEps by remember(series.id) { mutableStateOf(true) }
+                LaunchedEffect(series.id) {
+                    seriesViewModel.loadSeriesDetails(series.playlistId, series.id)
+                    isLoadingEps = false
+                }
                 app.nexstream.player.ui.screens.series.SeriesDetailScreen(
                     series             = series,
                     episodes           = loadedEpisodes,
                     seasons            = loadedSeasons,
                     episodeProgressMap = episodeProgressMap,
-                    isLoading          = false,
+                    isLoading          = isLoadingEps,
                     isBookmarked       = isBookmarked,
                     maxAgeRating       = watchlistViewModel.profileManager.activeProfile.value?.maxAgeRating,
                     allowNr            = watchlistViewModel.profileManager.activeProfile.value?.allowNr ?: true,
@@ -2069,6 +2123,41 @@ private fun MainContentArea(
                                 onNowPlayingDescriptionChange(episode.plot ?: seriesObj.plot)
                             }
                         }
+                    }
+                )
+            }
+
+            AppRoute.CatchUpDetail -> selectedCatchUpProgramme?.let { name ->
+                val cdToday     = app.nexstream.player.ui.screens.catchup.todayStart()
+                val cdTimeFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                app.nexstream.player.ui.screens.catchup.CatchUpDetailScreen(
+                    programmeName     = name,
+                    posterUrl         = selectedCatchUpPosterUrl,
+                    episodes          = selectedCatchUpEpisodes,
+                    channels          = selectedCatchUpChannels,
+                    today             = cdToday,
+                    timeFormat        = cdTimeFormat,
+                    isBookmarked      = selectedCatchUpBookmarked,
+                    playlistName      = selectedCatchUpPlaylist,
+                    onToggleWatchlist = {
+                        watchlistViewModel.toggleWatchlist(
+                            app.nexstream.player.data.local.entity.WatchlistEntity(
+                                id        = name.hashCode().toString(),
+                                profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
+                                type      = app.nexstream.player.data.local.entity.WatchlistType.SERIES,
+                                name      = name,
+                                posterUrl = selectedCatchUpPosterUrl,
+                                streamUrl = null
+                            ),
+                            selectedCatchUpBookmarked
+                        )
+                    },
+                    viewModel         = catchUpViewModel,
+                    onDownloadEpisode = onDownloadCatchUp,
+                    onBack            = { setCurrentRoute(AppRoute.CatchUp) },
+                    onPlay            = { url, progName, subtitle, desc, dur ->
+                        setCurrentRoute(AppRoute.CatchUp)
+                        onCatchUpPlay(url, progName, subtitle, desc, dur)
                     }
                 )
             }

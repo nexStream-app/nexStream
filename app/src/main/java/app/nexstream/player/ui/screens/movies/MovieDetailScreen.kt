@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.nexstream.player.data.local.entity.MovieEntity
+import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import app.nexstream.player.ui.theme.LocalNsAccent
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -119,8 +120,8 @@ fun MovieDetailScreen(
 
     val hasProgress = resumePosition > 0L
     val hasGoToMovies = onGoToMovies != null
-    val buttonCount = (if (hasProgress) 5 else 4) + (if (hasGoToMovies) 1 else 0)
-    var selectedButton by remember { mutableStateOf(if (hasProgress) 4 else 3) }
+    val buttonCount = (if (hasProgress) 4 else 3) + (if (hasGoToMovies) 1 else 0)
+    var selectedButton by remember { mutableStateOf(if (hasProgress) 3 else 2) }
     val screenFocus = remember { FocusRequester() }
 
     var showStorageInfo by remember { mutableStateOf(false) }
@@ -284,10 +285,28 @@ fun MovieDetailScreen(
         }
     }
 
+    val nsTheme = LocalNexStreamTheme.current
+    val sTheme = nsTheme.sidebar
+    val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = movie.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = sTheme.categoryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        HorizontalDivider(color = sTheme.divider)
     // ── Main detail screen ────────────────────────────────────────────────────
     Box(
         modifier = Modifier
-            .fillMaxSize()
+            .weight(1f)
+            .fillMaxWidth()
             .focusRequester(screenFocus)
             .focusable()
             .onKeyEvent { keyEvent ->
@@ -297,12 +316,11 @@ fun MovieDetailScreen(
                         Key.DirectionRight -> { selectedButton = (selectedButton + 1) % buttonCount; true }
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
                             when (selectedButton) {
-                                0 -> onBack()
-                                1 -> onToggleWatchlist()
-                                2 -> { movieSizeBytes = null; availableBytes = 0L; showStorageInfo = true }
-                                3 -> onPlay(0)
-                                4 -> if (hasProgress) onPlay(resumePosition) else onGoToMovies?.invoke()
-                                5 -> onGoToMovies?.invoke()
+                                0 -> onToggleWatchlist()
+                                1 -> { movieSizeBytes = null; availableBytes = 0L; showStorageInfo = true }
+                                2 -> onPlay(0)
+                                3 -> if (hasProgress) onPlay(resumePosition) else onGoToMovies?.invoke()
+                                4 -> onGoToMovies?.invoke()
                             }
                             true
                         }
@@ -330,25 +348,6 @@ fun MovieDetailScreen(
                 )
             )
         ))
-
-        // ── Close — top-right (index 0) ───────────────────────────────
-        Box(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = if (selectedButton == 0) MaterialTheme.colorScheme.primary
-                        else Color.Black.copy(alpha = 0.55f),
-                modifier = Modifier.clickable(onClick = onBack)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(Icons.Default.Close, null, Modifier.size(14.dp), tint = Color.White)
-                    Text("Close", style = MaterialTheme.typography.labelMedium, color = Color.White)
-                }
-            }
-        }
 
         // ── Content at bottom ─────────────────────────────────────────
         Column(
@@ -402,25 +401,25 @@ fun MovieDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 1 = My List
+                // 0 = My List
                 MovieDetailActionPill(
                     icon      = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                     label     = if (isBookmarked) "Remove" else "My List",
-                    isSelected = selectedButton == 1,
+                    isSelected = selectedButton == 0,
                     accent    = accent,
                     onClick   = onToggleWatchlist
                 )
-                // 2 = Download
+                // 1 = Download
                 MovieDetailActionPill(
                     icon      = Icons.Default.Download,
                     label     = "Download",
-                    isSelected = selectedButton == 2,
+                    isSelected = selectedButton == 1,
                     accent    = accent,
                     onClick   = { movieSizeBytes = null; availableBytes = 0L; showStorageInfo = true }
                 )
-                // Go to Movies (index 4 or 5)
+                // Go to Movies (index 3 or 4)
                 if (hasGoToMovies) {
-                    val goToIdx = if (hasProgress) 5 else 4
+                    val goToIdx = if (hasProgress) 4 else 3
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlaylistPlay,
                         label     = "Go to Movies",
@@ -431,35 +430,36 @@ fun MovieDetailScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 if (hasProgress) {
-                    // 3 = Start Over
+                    // 2 = Start Over
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlayArrow,
                         label     = "Start Over",
-                        isSelected = selectedButton == 3,
+                        isSelected = selectedButton == 2,
                         accent    = accent,
                         onClick   = { onPlay(0) }
                     )
-                    // 4 = Resume (default)
+                    // 3 = Resume (default)
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlayArrow,
                         label     = "Resume",
-                        isSelected = selectedButton == 4,
+                        isSelected = selectedButton == 3,
                         accent    = accent,
                         onClick   = { onPlay(resumePosition) }
                     )
                 } else {
-                    // 3 = Play Movie (default)
+                    // 2 = Play Movie (default)
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlayArrow,
                         label     = "Play Movie",
-                        isSelected = selectedButton == 3,
+                        isSelected = selectedButton == 2,
                         accent    = accent,
                         onClick   = { onPlay(0) }
                     )
                 }
             }
         }
-    }
+    } // end Box(weight=1f)
+    } // end Column
 }
 
 @Composable

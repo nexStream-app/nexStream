@@ -53,6 +53,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.nexstream.player.data.local.entity.EpisodeEntity
 import app.nexstream.player.data.local.entity.SeriesEntity
+import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import app.nexstream.player.ui.theme.LocalNsAccent
 import app.nexstream.player.ui.theme.LocalNsBackground
 import androidx.compose.ui.viewinterop.AndroidView
@@ -228,13 +229,13 @@ fun SeriesDetailScreen(
     val trailerCount       = if (hasTrailer) 1 else 0
     val hasGoToSeries      = onGoToSeries != null
     val removeRecentBtnCount = if (onRemoveFromRecent != null) 1 else 0
-    val removeRecentBtnIdx = if (onRemoveFromRecent != null) 2 else -1
-    val goToSeriesIdx      = if (hasGoToSeries) 2 + removeRecentBtnCount else -1
-    val seasonBaseIdx      = 2 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0)
+    val removeRecentBtnIdx = if (onRemoveFromRecent != null) 1 else -1
+    val goToSeriesIdx      = if (hasGoToSeries) 1 + removeRecentBtnCount else -1
+    val seasonBaseIdx      = 1 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0)
     val trailerBtnIdx      = if (hasTrailer) seasonBaseIdx + (if (hasMultiSeason) 1 else 0) else -1
-    val barButtonCount     = 2 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0) + (if (hasMultiSeason) 1 else 0) + trailerCount
+    val barButtonCount     = 1 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0) + (if (hasMultiSeason) 1 else 0) + trailerCount
 
-    var selectedButton  by remember { mutableStateOf(if (hasMultiSeason) seasonBaseIdx else 1) }
+    var selectedButton  by remember { mutableStateOf(if (hasMultiSeason) seasonBaseIdx else 0) }
     var pressedButton   by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(barButtonCount) {
@@ -310,7 +311,7 @@ fun SeriesDetailScreen(
     LaunchedEffect(seasons) {
         if (seasons.isEmpty()) return@LaunchedEffect
         kotlinx.coroutines.delay(80)
-        selectedButton = if (hasMultiSeason) seasonBaseIdx else 1
+        selectedButton = if (hasMultiSeason) seasonBaseIdx else 0
         if (episodesForSeason.isNotEmpty() && !isContentRestricted) {
             inGrid = true
             val target = defaultIndex.coerceIn(0, episodesForSeason.lastIndex)
@@ -367,11 +368,24 @@ fun SeriesDetailScreen(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(0.dp))
-    ) {
+    val nsTheme = LocalNexStreamTheme.current
+    val sTheme = nsTheme.sidebar
+    val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = series.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = sTheme.categoryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        HorizontalDivider(color = sTheme.divider)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         // ── Full-bleed backdrop ───────────────────────────────────────────
         if (showTrailer && !trailerUrl.isNullOrBlank()) {
             val videoId = remember(trailerUrl) { extractYoutubeIdSds(trailerUrl!!) }
@@ -449,34 +463,26 @@ function onYouTubeIframeAPIReady(){
         }
 
         // ── Gradient overlay — fades out during trailer ───────────────────
-        AnimatedVisibility(
-            visible = !showTrailer,
-            enter   = fadeIn(tween(400)),
-            exit    = fadeOut(tween(400)),
-        ) {
+        val gradientAlpha by animateFloatAsState(
+            targetValue   = if (showTrailer) 0f else 1f,
+            animationSpec = tween(400),
+            label         = "gradientAlpha"
+        )
+        if (gradientAlpha > 0f) {
             Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color.Black.copy(alpha = 0.40f),
-                            0.40f to Color.Black.copy(alpha = 0.55f),
-                            0.72f to Color.Black.copy(alpha = 0.80f),
-                            1.0f  to Color.Black.copy(alpha = 0.97f),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = gradientAlpha }
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Black.copy(alpha = 0.40f),
+                                0.40f to Color.Black.copy(alpha = 0.55f),
+                                0.72f to Color.Black.copy(alpha = 0.80f),
+                                1.0f  to Color.Black.copy(alpha = 0.97f),
+                            )
                         )
                     )
-                )
-            )
-        }
-
-        // ── Floating Close (top-right) ────────────────────────────────────
-        Box(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            SeriesDetailActionPill(
-                icon      = Icons.Default.Close,
-                label     = "Close",
-                selected  = !inGrid && selectedButton == 0,
-                isPressed = pressedButton == 0,
-                accent    = accent,
-                onClick   = onBack,
             )
         }
 
@@ -612,8 +618,7 @@ function onYouTubeIframeAPIReady(){
                                     delay(120)
                                     pressedButton = null
                                     when {
-                                        btn == 0 -> onBack()
-                                        btn == 1 -> onToggleWatchlist()
+                                        btn == 0 -> onToggleWatchlist()
                                         btn == removeRecentBtnIdx && removeRecentBtnIdx >= 0 -> { onRemoveFromRecent?.invoke(); onBack() }
                                         btn == goToSeriesIdx && hasGoToSeries -> onGoToSeries?.invoke()
                                         btn == seasonBaseIdx && hasMultiSeason -> seasonDropdownExpanded = true
@@ -839,8 +844,8 @@ function onYouTubeIframeAPIReady(){
                                 SeriesDetailActionPill(
                                     icon      = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                     label     = if (isBookmarked) "Remove" else "My List",
-                                    selected  = !inGrid && selectedButton == 1,
-                                    isPressed = pressedButton == 1,
+                                    selected  = !inGrid && selectedButton == 0,
+                                    isPressed = pressedButton == 0,
                                     accent    = accent,
                                     onClick   = onToggleWatchlist,
                                 )
@@ -1236,7 +1241,8 @@ function onYouTubeIframeAPIReady(){
             }
             } // end AnimatedVisibility (episode row)
         }
-    }
+        } // end Box(weight=1f)
+    } // end Column
 
 }
 
