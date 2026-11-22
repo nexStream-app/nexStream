@@ -40,15 +40,13 @@ import app.nexstream.player.data.local.entity.SeriesEntity
 import app.nexstream.player.data.local.entity.WatchlistEntity
 import app.nexstream.player.data.local.entity.WatchlistType
 import app.nexstream.player.ui.components.ContentActionDialog
-import app.nexstream.player.ui.screens.movies.ModernMovieDetailsDialog
+import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
 import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.ChannelDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.components.ContentCard
 import app.nexstream.player.ui.components.TvKeyboardSheet
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import coil.compose.AsyncImage
 
 @Composable
@@ -216,17 +214,6 @@ fun RecentlyWatchedScreen(
     val firstItemFR = firstItemFocusRequester ?: remember { FocusRequester() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val uiStyle = LocalUiStyle.current
-        if (uiStyle == UiStyle.MODERN) {
-            ModernRecentlyWatchedContent(
-                allItems                = items,
-                filteredItems           = filteredItems,
-                selectedType            = selectedType,
-                progressMap             = progressMap,
-                firstItemFocusRequester = firstItemFR,
-                onItemClick             = { dialogItem = it },
-            )
-        } else {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
@@ -374,7 +361,6 @@ fun RecentlyWatchedScreen(
                 }
             }
         }
-        } // end else (Classic UI)
         TvKeyboardSheet(
             visible       = showKeyboard,
             value         = searchQuery,
@@ -398,7 +384,7 @@ fun RecentlyWatchedScreen(
                     (!displayMovie.streamUrl.isNullOrEmpty() && allWatchlistItems.any {
                         it.type == WatchlistType.MOVIE && it.streamUrl == displayMovie.streamUrl
                     })
-                ModernMovieDetailsDialog(
+                MovieDetailsDialog(
                     movie          = displayMovie,
                     resumePosition = movieResumePosition,
                     isBookmarked   = isMovieBookmarked,
@@ -420,11 +406,6 @@ fun RecentlyWatchedScreen(
                             isMovieBookmarked
                         )
                     },
-                    onFetchCertification    = { viewModel.fetchMovieCertification(displayMovie.id, displayMovie.name) },
-                    onFetchOriginalLanguage = { viewModel.fetchMovieOriginalLanguage(displayMovie.id, displayMovie.name) },
-                    onFetchRtData           = { viewModel.fetchMovieRtData(displayMovie.id, displayMovie.name) },
-                    onFetchTrailerUrl       = { viewModel.fetchMovieTrailerUrl(displayMovie) },
-                    onRemoveFromRecent      = { viewModel.delete(selectedRecent.id); movieDialogEntity = null; movieDialogUpdated = null; dialogItem = null },
                 )
             }
             selectedRecent.type == RecentlyWatchedType.EPISODE && series != null -> {

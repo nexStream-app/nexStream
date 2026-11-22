@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,7 +18,6 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.nexstream.player.ui.theme.GlassTokens
 
 @Composable
 fun GlasCategoryPills(
@@ -37,15 +37,16 @@ fun GlasCategoryPills(
             var focused by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(GlassTokens.RadiusPill))
+                    .clip(RoundedCornerShape(50))
                     .background(
-                        if (isSelected) GlassTokens.AccentDefault else GlassTokens.GlassSmallSolid
+                        if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant
                     )
                     .then(
                         if (focused && !isSelected) Modifier.border(
-                            GlassTokens.FocusOutlineWidth,
-                            GlassTokens.AccentDefault,
-                            RoundedCornerShape(GlassTokens.RadiusPill),
+                            2.dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(50),
                         ) else Modifier
                     )
                     .onFocusChanged { focused = it.isFocused }
@@ -65,7 +66,8 @@ fun GlasCategoryPills(
             ) {
                 Text(
                     text = category ?: "All",
-                    color = if (isSelected) GlassTokens.AccentOnDark else GlassTokens.TextSecondary,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 )

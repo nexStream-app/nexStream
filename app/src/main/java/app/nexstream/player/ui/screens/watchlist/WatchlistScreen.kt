@@ -30,7 +30,7 @@ import app.nexstream.player.data.local.entity.MovieEntity
 import app.nexstream.player.data.local.entity.SeriesEntity
 import app.nexstream.player.data.local.entity.WatchlistEntity
 import app.nexstream.player.data.local.entity.WatchlistType
-import app.nexstream.player.ui.screens.movies.ModernMovieDetailsDialog
+import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
 import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.downloads.NexStreamDownloadManager
 import app.nexstream.player.recording.NexStreamRecordingManager
@@ -232,7 +232,6 @@ fun WatchlistScreen(
     val firstItemFR = firstItemFocusRequester ?: remember { FocusRequester() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val uiStyle = LocalUiStyle.current
         if (selectedType == "Recordings") {
             val context = LocalContext.current
             RecordingsContent(
@@ -242,16 +241,6 @@ fun WatchlistScreen(
                 onDelete                = { item ->
                     NexStreamRecordingManager.deleteRecording(context, item.id)
                 },
-            )
-        } else if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) {
-            ModernMyListContent(
-                allItems                = allItems,
-                filteredItems           = filteredItems,
-                selectedType            = selectedType,
-                firstItemFocusRequester = firstItemFR,
-                onItemClick             = { dialogItem = it },
-                onRequestSidebarFocus   = onRequestSidebarFocus,
-                progressMap             = progressMap,
             )
         } else {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -404,7 +393,7 @@ fun WatchlistScreen(
                 }
             }
         }
-        } // end else (Classic UI)
+        }
         TvKeyboardSheet(
             visible       = showKeyboard,
             value         = searchQuery,
@@ -425,7 +414,7 @@ fun WatchlistScreen(
             selectedItem.type == WatchlistType.MOVIE && movie != null -> {
                 val displayMovie = movieDialogUpdated ?: movie
                 val isMovieBookmarked = displayMovie.id in watchlistIds || selectedItem.id in watchlistIds
-                ModernMovieDetailsDialog(
+                MovieDetailsDialog(
                     movie          = displayMovie,
                     resumePosition = movieResumePosition,
                     isBookmarked   = isMovieBookmarked,
@@ -448,10 +437,6 @@ fun WatchlistScreen(
                         )
                         if (isMovieBookmarked) { movieDialogEntity = null; movieDialogUpdated = null; dialogItem = null }
                     },
-                    onFetchCertification    = { viewModel.fetchMovieCertification(displayMovie.id, displayMovie.name) },
-                    onFetchOriginalLanguage = { viewModel.fetchMovieOriginalLanguage(displayMovie.id, displayMovie.name) },
-                    onFetchRtData           = { viewModel.fetchMovieRtData(displayMovie.id, displayMovie.name) },
-                    onFetchTrailerUrl       = { viewModel.fetchMovieTrailerUrl(displayMovie) },
                 )
             }
             selectedItem.type == WatchlistType.SERIES && series != null -> {

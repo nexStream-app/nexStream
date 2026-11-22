@@ -47,8 +47,6 @@ import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import app.nexstream.player.ui.theme.LocalNsAccent
 import app.nexstream.player.ui.theme.LocalNsBackground
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -461,18 +459,6 @@ fun CatchUpScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val uiStyle = LocalUiStyle.current
-        if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) {
-            ModernCatchUpContent(
-                programmes      = programmesForView,
-                thumbnails      = thumbnails,
-                catchUpChannels = catchUpChannels,
-                isLoading       = isLoading,
-                today           = today,
-                timeFormat      = timeFormat,
-                onProgrammeClick = { title -> selectedProgramme = title },
-            )
-        } else {
         Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
@@ -580,7 +566,6 @@ fun CatchUpScreen(
             }
         }
         }
-        } // end else (Classic UI)
         TvKeyboardSheet(
             visible       = showKeyboard,
             value         = searchQuery,

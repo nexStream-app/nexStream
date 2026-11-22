@@ -39,7 +39,6 @@ import app.nexstream.player.data.local.entity.PlaylistEntity
 import app.nexstream.player.data.repository.PlaylistRepository
 import app.nexstream.player.license.TrialManager
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
-import app.nexstream.player.ui.theme.UiStyle
 import app.nexstream.player.ui.theme.getDeduplicateContentFlow
 import app.nexstream.player.ui.theme.saveDeduplicateContent
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -74,8 +73,6 @@ fun SettingsScreen(
     val nsTheme = LocalNexStreamTheme.current
     val sTheme = nsTheme.sidebar
     val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
-    val uiStyle = rememberUiStyle()
-
     val deduplicateContent by context.getDeduplicateContentFlow().collectAsState(initial = false)
 
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -87,16 +84,14 @@ fun SettingsScreen(
     val firstCardFocus = remember { FocusRequester() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (uiStyle == UiStyle.CLASSIC) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(stringResource(R.string.playlists_title), style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = sTheme.categoryText)
-            }
-            HorizontalDivider(color = sTheme.divider)
+        Box(
+            modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(stringResource(R.string.playlists_title), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, color = sTheme.categoryText)
         }
+        HorizontalDivider(color = sTheme.divider)
 
         if (playlists.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -262,20 +257,8 @@ private fun PlaylistCard(
     onMoveDown: (() -> Unit)? = null,
 ) {
     val sTheme = LocalNexStreamTheme.current.sidebar
-    val uiStyle = rememberUiStyle()
-
     val disabledAlpha = if (playlist.enabled) 1f else 0.45f
-    val cardModifier = if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS)
-        Modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (playlist.enabled) 0.3f else 0.1f),
-                RoundedCornerShape(12.dp)
-            )
-            .padding(4.dp)
-            .graphicsLayer { alpha = disabledAlpha }
-    else
-        Modifier.fillMaxWidth().graphicsLayer { alpha = disabledAlpha }
+    val cardModifier = Modifier.fillMaxWidth().graphicsLayer { alpha = disabledAlpha }
 
     Column(modifier = cardModifier) {
         Row(

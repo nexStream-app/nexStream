@@ -63,8 +63,6 @@ import app.nexstream.player.data.repository.PlaylistRepository
 import app.nexstream.player.data.repository.WatchProgressRepository
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import app.nexstream.player.ui.theme.getMovieSortOrderFlow
 import app.nexstream.player.ui.theme.saveMovieSortOrder
 import coil.compose.AsyncImage
@@ -426,169 +424,12 @@ fun MoviesScreen(
                 }
             }
             else -> {
-                val uiStyle = LocalUiStyle.current
                 // When navigated from Search/My List with a silent filter but raw data hasn't
                 // arrived from the DB yet, show a spinner rather than "No movies found".
                 if (silentFilterQuery != null && movies.isEmpty() && _allMovies.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
-                } else if (uiStyle == UiStyle.GLASS) {
-                    val glassMovie = movieWithDetails?.takeIf { !isLoadingDetails }
-                    if (glassMovie != null) {
-                        val cert       = glassMovie.certification
-                        val maxAge     = activeProfile?.maxAgeRating
-                        val allowNrVal = activeProfile?.allowNr ?: true
-                        val isRestricted = when {
-                            cert == "NR" || cert == null -> !allowNrVal
-                            maxAge == null               -> false
-                            else -> !isAllowedByAgeRating(cert, maxAge, allowNrVal)
-                        }
-                        if (!isRestricted) {
-                            val isBookmarked = glassMovie.id in watchlistIds
-                            val resumePos by produceState(0L, glassMovie.id, profileId) {
-                                value = viewModel.progressRepository.getMoviePosition(profileId, glassMovie.id)
-                            }
-                            GlassMovieDetailScreen(
-                                movie          = glassMovie,
-                                resumePosition = resumePos,
-                                isBookmarked   = isBookmarked,
-                                moreLikeThis   = allMovies
-                                    .filter { it.categoryName == glassMovie.categoryName && it.id != glassMovie.id }
-                                    .take(12),
-                                onBack    = {
-                                    movieWithDetails = null
-                                    isLoadingDetails = false
-                                    glassRestoreTick++
-                                },
-                                onPlay    = { pos ->
-                                    movieWithDetails = null
-                                    isLoadingDetails = false
-                                    onMovieClick(glassMovie.streamUrl, glassMovie.id, pos, glassMovie.name)
-                                },
-                                onToggleWatchlist = {
-                                    watchlistViewModel.toggleWatchlist(
-                                        WatchlistEntity(
-                                            id        = glassMovie.id,
-                                            profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                            type      = WatchlistType.MOVIE,
-                                            name      = glassMovie.name,
-                                            posterUrl = glassMovie.posterUrl,
-                                            streamUrl = glassMovie.streamUrl,
-                                        ), isBookmarked
-                                    )
-                                },
-                                onDownload = {
-                                    app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(
-                                        context   = context,
-                                        streamUrl = glassMovie.streamUrl,
-                                        title     = glassMovie.name,
-                                        posterUrl = glassMovie.posterUrl,
-                                    )
-                                    movieWithDetails = null
-                                    isLoadingDetails = false
-                                },
-                                onMovieClick = { gridItem ->
-                                    glassRestoreIndex = movies.indexOfFirst { it.id == gridItem.id }.coerceAtLeast(0)
-                                    isLoadingDetails = true
-                                    scope.launch {
-                                        try {
-                                            val base = viewModel.repository.getMovieById(gridItem.id)
-                                            movieWithDetails = base
-                                            val detailed = base?.let { m ->
-                                                viewModel.repository.getMovieDetails(
-                                                    playlistId = m.playlistId,
-                                                    vodId      = m.id.removePrefix("${m.playlistId}-"),
-                                                )
-                                            }
-                                            if (detailed != null) movieWithDetails = detailed
-                                        } finally {
-                                            isLoadingDetails = false
-                                        }
-                                    }
-                                },
-                            )
-                        } else {
-                            // Content restricted — clear and show grid
-                            LaunchedEffect(glassMovie.id) { movieWithDetails = null; isLoadingDetails = false }
-                            GlassMoviesContent(
-                                movies                  = movies,
-                                selectedCategory        = selectedCategory,
-                                firstItemFocusRequester = firstItemFocusRequester,
-                                restoreIndex            = glassRestoreIndex,
-                                restoreTick             = glassRestoreTick,
-                                onFocusNavBar           = onRequestSidebarFocus,
-                                onMovieClick            = { /* no-op while clearing */ },
-                                onCategorySelect        = onCategorySelect,
-                            )
-                        }
-                    } else {
-                        GlassMoviesContent(
-                            movies                  = movies,
-                            selectedCategory        = selectedCategory,
-                            firstItemFocusRequester = firstItemFocusRequester,
-                            restoreIndex            = glassRestoreIndex,
-                            restoreTick             = glassRestoreTick,
-                            onFocusNavBar           = onRequestSidebarFocus,
-                            onMovieClick            = { movie ->
-                                glassRestoreIndex = movies.indexOfFirst { it.id == movie.id }.coerceAtLeast(0)
-                                isLoadingDetails = true
-                                scope.launch {
-                                    try {
-                                        val base = viewModel.repository.getMovieById(movie.id)
-                                        movieWithDetails = base
-                                        val detailed = base?.let {
-                                            viewModel.repository.getMovieDetails(
-                                                playlistId = it.playlistId,
-                                                vodId      = it.id.removePrefix("${it.playlistId}-"),
-                                            )
-                                        }
-                                        if (detailed != null) movieWithDetails = detailed
-                                    } finally {
-                                        isLoadingDetails = false
-                                    }
-                                }
-                            },
-                            onCategorySelect        = onCategorySelect,
-                        )
-                    }
-                } else if (uiStyle == UiStyle.MODERN) {
-                    ModernMoviesContent(
-                        movies           = movies,
-                        progressItemIds  = progressItemIds,
-                        selectedCategory = selectedCategory,
-                        onMovieClick     = { streamUrl, movieId, name ->
-                            isLoadingDetails = true
-                            scope.launch {
-                                try {
-                                    val base = viewModel.repository.getMovieById(movieId)
-                                    movieWithDetails = base
-                                    val detailed = base?.let {
-                                        viewModel.repository.getMovieDetails(
-                                            playlistId = it.playlistId,
-                                            vodId      = it.id.removePrefix("${it.playlistId}-")
-                                        )
-                                    }
-                                    if (detailed != null) movieWithDetails = detailed
-                                } finally {
-                                    isLoadingDetails = false
-                                }
-                            }
-                        },
-                        onMovieLongPress = { movie ->
-                            watchlistViewModel.toggleWatchlist(
-                                WatchlistEntity(
-                                    id        = movie.id,
-                                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                    type      = WatchlistType.MOVIE,
-                                    name      = movie.name,
-                                    posterUrl = movie.posterUrl,
-                                    streamUrl = movie.streamUrl
-                                ),
-                                movie.id in watchlistIds
-                            )
-                        }
-                    )
                 } else {
 
                 val nsTheme = LocalNexStreamTheme.current
@@ -830,7 +671,6 @@ fun MoviesScreen(
 
     LaunchedEffect(movieWithDetails) { onDialogOpen(movieWithDetails != null) }
 
-    val detailUiStyle = LocalUiStyle.current
     movieWithDetails?.takeIf { !isLoadingDetails }?.let { movie ->
         val isBookmarked = movie.id in watchlistIds
         val resumePositionState by produceState<Long?>(null, movie.id, profileId) {
@@ -839,25 +679,10 @@ fun MoviesScreen(
         // Wait until position is known before showing dialog - prevents button flicker
         if (resumePositionState == null) return@let
         val resumePosition = resumePositionState!!
-        val isContentRestricted = run {
-            val cert       = movie.certification
-            val maxAge     = activeProfile?.maxAgeRating
-            val allowNrVal = activeProfile?.allowNr ?: true
-            when {
-                cert == "NR" || cert == null -> !allowNrVal
-                maxAge == null               -> false
-                else                         -> !isAllowedByAgeRating(cert, maxAge, allowNrVal)
-            }
-        }
-        // Glass mode renders the detail screen inline — skip the dialog entirely
-        if (detailUiStyle == UiStyle.GLASS) return@let
-        ModernMovieDetailsDialog(
+        MovieDetailsDialog(
             movie               = movie,
             isBookmarked        = isBookmarked,
             resumePosition      = resumePosition,
-            isContentRestricted = isContentRestricted,
-            maxAgeRating        = activeProfile?.maxAgeRating,
-            allowNr             = activeProfile?.allowNr ?: true,
             playlistName        = playlists.find { it.id == movie.playlistId }?.let { p ->
                 val label = when (p.type) { "XTREAM" -> "Xtream Codes"; "JELLYFIN" -> "Jellyfin"; else -> p.type }
                 "$label · ${p.name}"
@@ -879,10 +704,6 @@ fun MoviesScreen(
                 isLoadingDetails = false
             },
             onPlay              = { startPosition -> movieWithDetails = null; isLoadingDetails = false; onMovieClick(movie.streamUrl, movie.id, startPosition, movie.name) },
-            onFetchCertification = { viewModel.fetchCertificationIfMissing(movie.id, movie.name) },
-            onFetchOriginalLanguage = { viewModel.fetchOriginalLanguageIfMissing(movie.id, movie.name) },
-            onFetchRtData       = { viewModel.fetchRtDataIfMissing(movie.id, movie.name) },
-            onFetchTrailerUrl   = { viewModel.fetchTrailerUrl(movie) },
         )
     }
 }

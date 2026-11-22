@@ -145,7 +145,7 @@ fun NavigationSettingsScreen(
                 uiStyle = uiStyle
             ) {
                 Column(modifier = Modifier.padding(
-                    horizontal = if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) 16.dp else 0.dp,
+                    horizontal = 0.dp,
                     vertical = 8.dp
                 )) {
                     if (uiStyle == UiStyle.CLASSIC) {
@@ -271,7 +271,7 @@ fun NavigationSettingsScreen(
                 uiStyle = uiStyle
             ) {
                 Column(modifier = Modifier.padding(
-                    horizontal = if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) 16.dp else 0.dp,
+                    horizontal = 0.dp,
                     vertical = 8.dp
                 )) {
                     if (uiStyle == UiStyle.CLASSIC) {

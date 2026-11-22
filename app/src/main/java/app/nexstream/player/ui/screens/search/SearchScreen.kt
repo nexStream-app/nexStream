@@ -49,7 +49,7 @@ import app.nexstream.player.ui.screens.watchlist.ChannelDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import kotlinx.coroutines.launch
 import app.nexstream.player.ui.components.ContentCard
-import app.nexstream.player.ui.screens.movies.ModernMovieDetailsDialog
+import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
 import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.components.TvKeyboardSheet
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
@@ -190,26 +190,6 @@ fun SearchScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val uiStyle = LocalUiStyle.current
-        if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) {
-            ModernSearchContent(
-                query                  = query,
-                results                = results,
-                selectedType           = selectedType,
-                searchHint             = searchHint,
-                searchFocusRequester   = searchFocusRequester,
-                onOpenKeyboard         = { showKeyboard = true },
-                onClearQuery           = viewModel::clearQuery,
-                onChannelClick         = wrappedChannelClick,
-                onMovieClick           = wrappedMovieClick,
-                onSeriesClick          = wrappedSeriesClick,
-                onPersonClick          = handlePersonClick,
-                onCastMovieClick       = handleCastMovieClick,
-                onCastSeriesClick      = handleCastSeriesClick,
-                onProgrammeClick       = handleProgrammeClick,
-                onRequestSidebarFocus  = onRequestSidebarFocus,
-            )
-        } else {
         Column(modifier = Modifier.fillMaxSize()) {
 
             // ── Header ───────────────────────────────────────────────────────
@@ -358,13 +338,12 @@ fun SearchScreen(
                 )
             }
         }
-        } // end else (Classic UI)
 
         if (searchMovieDialog != null && searchMovieReady) {
             val movie = searchMovieDialog!!
             val displayMovie = searchMovieUpdated ?: movie
             val isMovieBookmarked = movie.id in watchlistIds
-            ModernMovieDetailsDialog(
+            MovieDetailsDialog(
                 movie                   = displayMovie,
                 resumePosition          = searchMovieResumePos,
                 isBookmarked            = isMovieBookmarked,
@@ -383,10 +362,6 @@ fun SearchScreen(
                         isMovieBookmarked
                     )
                 },
-                onFetchCertification    = { viewModel.fetchMovieCertification(displayMovie.id, displayMovie.name) },
-                onFetchOriginalLanguage = { viewModel.fetchMovieOriginalLanguage(displayMovie.id, displayMovie.name) },
-                onFetchRtData           = { viewModel.fetchMovieRtData(displayMovie.id, displayMovie.name) },
-                onFetchTrailerUrl       = { viewModel.fetchMovieTrailerUrl(displayMovie) },
             )
         }
 

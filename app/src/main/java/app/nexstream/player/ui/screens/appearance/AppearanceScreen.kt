@@ -49,7 +49,6 @@ import app.nexstream.player.ui.theme.getFontWeightFlow
 import app.nexstream.player.ui.theme.getKeyboardBoldFlow
 import app.nexstream.player.ui.theme.getKeyboardFontScaleFlow
 import app.nexstream.player.ui.theme.getThemeModeFlow
-import app.nexstream.player.ui.theme.getUiStyleFlow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -80,15 +79,13 @@ fun AppearanceScreen(
     val keyboardBold       by context.getKeyboardBoldFlow().collectAsState(initial = true)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (uiStyle != UiStyle.MODERN) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleMedium, color = sTheme.categoryText)
-            }
-            HorizontalDivider(color = sTheme.divider)
+        Box(
+            modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleMedium, color = sTheme.categoryText)
         }
+        HorizontalDivider(color = sTheme.divider)
 
         Column(
             modifier = Modifier
@@ -104,10 +101,7 @@ fun AppearanceScreen(
                 icon = Icons.Default.DarkMode,
                 uiStyle = uiStyle
             ) {
-                Column(modifier = Modifier.padding(
-                    horizontal = if (uiStyle == UiStyle.MODERN) 0.dp else 0.dp,
-                    vertical = 4.dp
-                )) {
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
                     // Dark Mode toggle
                     var themeFocused by remember { mutableStateOf(false) }
                     Row(
@@ -632,10 +626,7 @@ fun AppearanceScreen(
                 icon = Icons.Default.Dashboard,
                 uiStyle = uiStyle
             ) {
-                Column(modifier = Modifier.padding(
-                    horizontal = if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) 16.dp else 0.dp,
-                    vertical = 8.dp
-                )) {
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     SettingsToggle(
                         label = "Mini Player & Programme Info",
                         description = "Shows a mini video player and programme description strip at the top of the TV Guide. When disabled, the guide fills the full screen.",
@@ -654,74 +645,6 @@ fun AppearanceScreen(
                         uiStyle = uiStyle,
                         onToggle = { scope.launch { viewModel.saveCondenseEpgChannels(!condenseEpgChannels) } }
                     )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-                    )
-                    val currentUiStyle by context.getUiStyleFlow().collectAsState(initial = UiStyle.CLASSIC)
-                    val layoutOptions = listOf(
-                        UiStyle.CLASSIC to "Classic",
-                        UiStyle.MODERN  to "Modern",
-                        UiStyle.GLASS   to "Glass",
-                    )
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            layoutOptions.forEach { (style, label) ->
-                                val isSelected = currentUiStyle == style
-                                var optFocused by remember { mutableStateOf(false) }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.primary
-                                            else if (optFocused) MaterialTheme.colorScheme.primaryContainer
-                                            else MaterialTheme.colorScheme.surface
-                                        )
-                                        .border(
-                                            width = if (optFocused && !isSelected) 2.dp else 1.dp,
-                                            color = if (optFocused) MaterialTheme.colorScheme.primary
-                                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                                            shape = RoundedCornerShape(8.dp),
-                                        )
-                                        .onFocusChanged { optFocused = it.isFocused }
-                                        .onKeyEvent { e ->
-                                            if (e.type == KeyEventType.KeyDown &&
-                                                (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
-                                                scope.launch { viewModel.saveUiStyle(style) }; true
-                                            } else false
-                                        }
-                                        .clickable { scope.launch { viewModel.saveUiStyle(style) } }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = when {
-                                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                                            optFocused -> MaterialTheme.colorScheme.onPrimaryContainer
-                                            else       -> MaterialTheme.colorScheme.onSurface
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = when (currentUiStyle) {
-                                UiStyle.CLASSIC -> "Classic sidebar with grid views and D-pad rail."
-                                UiStyle.MODERN  -> "Full-screen artwork, carousels and rich detail pages."
-                                UiStyle.GLASS   -> "Sky Glass-style horizontal nav with glass surfaces."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                        )
-                    }
                 }
             }
 
@@ -732,10 +655,7 @@ fun AppearanceScreen(
                     icon = Icons.Default.AspectRatio,
                     uiStyle = uiStyle
                 ) {
-                    Column(modifier = Modifier.padding(
-                        horizontal = if (uiStyle == UiStyle.MODERN) 16.dp else 0.dp,
-                        vertical = 8.dp
-                    )) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
                         Text(
                             "Default aspect ratio per content type. You can still change it manually during playback.",
                             style = MaterialTheme.typography.bodySmall,

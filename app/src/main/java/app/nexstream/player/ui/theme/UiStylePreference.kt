@@ -16,20 +16,17 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class UiStyle { CLASSIC, MODERN, GLASS }
+enum class UiStyle { CLASSIC }
 
 val LocalUiStyle = staticCompositionLocalOf { UiStyle.CLASSIC }
 
 private val UI_STYLE_KEY = stringPreferencesKey("ui_style")
 
 fun Context.getUiStyleFlow(): Flow<UiStyle> =
-    themeDataStore.data.map { prefs ->
-        try { UiStyle.valueOf(prefs[UI_STYLE_KEY] ?: UiStyle.CLASSIC.name) }
-        catch (_: Exception) { UiStyle.CLASSIC }
-    }
+    themeDataStore.data.map { UiStyle.CLASSIC }
 
 suspend fun Context.saveUiStyle(style: UiStyle) {
-    themeDataStore.edit { it[UI_STYLE_KEY] = style.name }
+    themeDataStore.edit { it[UI_STYLE_KEY] = UiStyle.CLASSIC.name }
 }
 
 @Singleton

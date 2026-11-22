@@ -37,6 +37,11 @@ sealed interface AppRoute {
     data object SettingsSyncSettings  : AppRoute
     data object SettingsChannelGroups : AppRoute
     data object SettingsLanguage      : AppRoute
+
+    // ── Detail screens ────────────────────────────────────────────────────────
+    data object MovieDetail   : AppRoute
+    data object SeriesDetail  : AppRoute
+    data object CatchUpDetail : AppRoute
 }
 
 // ── Route grouping helpers ────────────────────────────────────────────────────
@@ -71,6 +76,9 @@ fun AppRoute.rootSection(): AppRoute = when (this) {
     AppRoute.SettingsSyncSettings,
     AppRoute.SettingsChannelGroups,
     AppRoute.SettingsLanguage                         -> AppRoute.Settings
+    AppRoute.MovieDetail                              -> AppRoute.Movies
+    AppRoute.SeriesDetail                             -> AppRoute.Series
+    AppRoute.CatchUpDetail                            -> AppRoute.CatchUp
 }
 
 /** True for routes that have a category panel. */

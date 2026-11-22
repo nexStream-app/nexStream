@@ -69,7 +69,6 @@ fun NexStreamNavGraph(
 
         composable(Screen.AddPlaylist.route) {
             val isFirstRun = navController.previousBackStackEntry == null
-            val addPlaylistUiStyle = app.nexstream.player.ui.theme.LocalUiStyle.current
             val onAddPlaylistBack: () -> Unit = {
                 if (navController.previousBackStackEntry != null) {
                     navController.popBackStack()
@@ -83,17 +82,10 @@ fun NexStreamNavGraph(
                     }
                 }
             }
-            if (addPlaylistUiStyle == app.nexstream.player.ui.theme.UiStyle.GLASS) {
-                app.nexstream.player.ui.screens.playlist.GlassAddPlaylist(
-                    isFirstRun = isFirstRun,
-                    onBack     = onAddPlaylistBack,
-                )
-            } else {
-                AddPlaylistScreen(
-                    isFirstRun = isFirstRun,
-                    onBack     = onAddPlaylistBack,
-                )
-            }
+            AddPlaylistScreen(
+                isFirstRun = isFirstRun,
+                onBack     = onAddPlaylistBack,
+            )
         }
 
         composable(Screen.Onboarding.route) {

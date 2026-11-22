@@ -57,73 +57,26 @@ fun SettingsSectionContainer(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    when (uiStyle) {
-        UiStyle.GLASS, UiStyle.MODERN -> {
-            Surface(
-                modifier = modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                tonalElevation = 2.dp,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            ) {
-                Column(modifier = Modifier.padding(vertical = 12.dp)) {
-                    // Modern card header: icon badge + title
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                    )
-                    content()
-                }
-            }
+    Column(modifier = modifier.fillMaxWidth()) {
+        // Classic: small label above items
+        Row(
+            modifier = Modifier.padding(horizontal = 0.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        UiStyle.CLASSIC -> {
-            Column(modifier = modifier.fillMaxWidth()) {
-                // Classic: small label above items
-                Row(
-                    modifier = Modifier.padding(horizontal = 0.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = title.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                content()
-            }
-        }
+        content()
     }
 }
 
@@ -148,57 +101,30 @@ fun SettingsToggle(
     val scope      = rememberCoroutineScope()
     var nodeHeight by remember { mutableStateOf(0) }
 
-    val rowModifier = when (uiStyle) {
-        UiStyle.GLASS, UiStyle.MODERN -> Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(bvr)
-            .onSizeChanged { nodeHeight = it.height }
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isFocused) MaterialTheme.colorScheme.primaryContainer
-                else Color.Transparent
-            )
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-                if (state.isFocused) scope.launch {
-                    bvr.bringIntoView(Rect(0f, 0f, 10000f, nodeHeight + 80f))
-                }
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .bringIntoViewRequester(bvr)
+        .onSizeChanged { nodeHeight = it.height }
+        .clip(RoundedCornerShape(8.dp))
+        .then(
+            if (isFocused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+            else Modifier
+        )
+        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+        .onFocusChanged { state ->
+            isFocused = state.isFocused
+            if (state.isFocused) scope.launch {
+                bvr.bringIntoView(Rect(0f, 0f, 10000f, nodeHeight + 80f))
             }
-            .onKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown &&
-                    (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
-                    onToggle(); true
-                } else false
-            }
-            .clickable { onToggle() }
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-
-        UiStyle.CLASSIC -> Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(bvr)
-            .onSizeChanged { nodeHeight = it.height }
-            .clip(RoundedCornerShape(8.dp))
-            .then(
-                if (isFocused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
-                else Modifier
-            )
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-                if (state.isFocused) scope.launch {
-                    bvr.bringIntoView(Rect(0f, 0f, 10000f, nodeHeight + 80f))
-                }
-            }
-            .onKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown &&
-                    (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
-                    onToggle(); true
-                } else false
-            }
-            .clickable { onToggle() }
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    }
+        }
+        .onKeyEvent { e ->
+            if (e.type == KeyEventType.KeyDown &&
+                (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
+                onToggle(); true
+            } else false
+        }
+        .clickable { onToggle() }
+        .padding(horizontal = 16.dp, vertical = 10.dp)
 
     Row(
         modifier = rowModifier,
@@ -210,18 +136,12 @@ fun SettingsToggle(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isFocused && uiStyle == UiStyle.MODERN)
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                else
-                    MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isFocused && uiStyle == UiStyle.MODERN)
-                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                else
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Switch(
@@ -254,59 +174,31 @@ fun SettingsActionItem(
     val scope      = rememberCoroutineScope()
     var nodeHeight by remember { mutableStateOf(0) }
 
-    val rowModifier = when (uiStyle) {
-        UiStyle.GLASS, UiStyle.MODERN -> Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(bvr)
-            .onSizeChanged { nodeHeight = it.height }
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isFocused) MaterialTheme.colorScheme.primaryContainer
-                else Color.Transparent
-            )
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-                if (state.isFocused) scope.launch {
-                    bvr.bringIntoView(Rect(0f, 0f, 10000f, nodeHeight + 80f))
-                }
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .bringIntoViewRequester(bvr)
+        .onSizeChanged { nodeHeight = it.height }
+        .clip(RoundedCornerShape(8.dp))
+        .then(
+            if (isFocused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+            else Modifier
+        )
+        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+        .onFocusChanged { state ->
+            isFocused = state.isFocused
+            if (state.isFocused) scope.launch {
+                bvr.bringIntoView(Rect(0f, 0f, 10000f, nodeHeight + 80f))
             }
-            .focusable()
-            .onKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown &&
-                    (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
-                    onClick(); true
-                } else false
-            }
-            .pointerInput(onClick) { detectTapGestures(onTap = { onClick() }) }
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-
-        UiStyle.CLASSIC -> Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(bvr)
-            .onSizeChanged { nodeHeight = it.height }
-            .clip(RoundedCornerShape(8.dp))
-            .then(
-                if (isFocused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
-                else Modifier
-            )
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-                if (state.isFocused) scope.launch {
-                    bvr.bringIntoView(Rect(0f, 0f, 10000f, nodeHeight + 80f))
-                }
-            }
-            .focusable()
-            .onKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown &&
-                    (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
-                    onClick(); true
-                } else false
-            }
-            .pointerInput(onClick) { detectTapGestures(onTap = { onClick() }) }
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    }
+        }
+        .focusable()
+        .onKeyEvent { e ->
+            if (e.type == KeyEventType.KeyDown &&
+                (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) {
+                onClick(); true
+            } else false
+        }
+        .pointerInput(onClick) { detectTapGestures(onTap = { onClick() }) }
+        .padding(horizontal = 16.dp, vertical = 10.dp)
 
     Row(
         modifier = rowModifier,
@@ -318,42 +210,30 @@ fun SettingsActionItem(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isFocused && uiStyle == UiStyle.MODERN)
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                else
-                    MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isFocused && uiStyle == UiStyle.MODERN)
-                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                else
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (value.isNotEmpty()) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isFocused && uiStyle == UiStyle.MODERN)
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                else
-                    MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary
             )
         }
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
-            tint = if (isFocused && uiStyle == UiStyle.MODERN)
-                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-            else
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         )
     }
 
-    if (uiStyle == UiStyle.CLASSIC && showDivider) {
+    if (showDivider) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     }
 }
@@ -391,19 +271,10 @@ fun SettingsInfoRow(
 
 @Composable
 fun SettingsSectionLabel(text: String, uiStyle: UiStyle) {
-    when (uiStyle) {
-        UiStyle.CLASSIC -> Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 0.dp, vertical = 4.dp)
-        )
-        UiStyle.GLASS, UiStyle.MODERN -> Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
-    }
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 0.dp, vertical = 4.dp)
+    )
 }

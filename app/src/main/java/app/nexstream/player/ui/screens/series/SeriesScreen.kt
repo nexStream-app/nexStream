@@ -441,11 +441,8 @@ fun SeriesScreen(
                 val nsTheme = LocalNexStreamTheme.current
                 val sTheme = nsTheme.sidebar
                 val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
-                val uiStyleOuter = LocalUiStyle.current
-
                 Column(modifier = Modifier.fillMaxSize()
                 ) {
-                    if (uiStyleOuter == UiStyle.CLASSIC) {
                     Box(modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
                         contentAlignment = Alignment.CenterStart) {
                         if (silentFilterQuery != null) {
@@ -515,7 +512,6 @@ fun SeriesScreen(
                         }
                     }
                     HorizontalDivider(color = sTheme.divider)
-                    } // end if uiStyleOuter != MODERN
 
                     when {
                         isReloadingAll -> {
@@ -543,62 +539,7 @@ fun SeriesScreen(
                             }
                         }
                         else -> {
-                            if (uiStyleOuter == UiStyle.GLASS) {
-                                GlassSeriesContent(
-                                    seriesList       = seriesList,
-                                    selectedCategory = selectedCategory,
-                                    firstItemFocusRequester = firstItemFocusRequester,
-                                    onFocusNavBar    = onRequestSidebarFocus,
-                                    onSeriesClick    = { series ->
-                                        isLoadingDetails = true
-                                        selectedSeriesId = null
-                                        scope.launch {
-                                            try {
-                                                val fullSeries = viewModel.repository.getSeriesById(series.id)
-                                                selectedSeries = fullSeries
-                                                val rawId = series.id.removePrefix("${series.playlistId}-")
-                                                viewModel.loadSeriesDetails(playlistId = series.playlistId, seriesId = rawId)
-                                                selectedSeriesId = series.id
-                                            } finally {
-                                                isLoadingDetails = false
-                                            }
-                                        }
-                                    },
-                                    onCategorySelect = onCategorySelect,
-                                )
-                            } else if (uiStyleOuter == UiStyle.MODERN) {
-                                val recentlyWatched by viewModel.repository.getRecentlyWatched().collectAsState(initial = emptyList())
-                                ModernSeriesContent(
-                                    seriesList       = seriesList,
-                                    continueWatching = recentlyWatched,
-                                    progressItemIds  = progressItemIds,
-                                    watchedCounts    = watchedCountsForProfile,
-                                    selectedCategory = selectedCategory,
-                                    onSeriesClick    = { series ->
-                                        isLoadingDetails = true
-                                        selectedSeriesId = null
-                                        scope.launch {
-                                            try {
-                                                val fullSeries = viewModel.repository.getSeriesById(series.id)
-                                                selectedSeries = fullSeries
-                                                val rawId = series.id.removePrefix("${series.playlistId}-")
-                                                viewModel.loadSeriesDetails(playlistId = series.playlistId, seriesId = rawId)
-                                                selectedSeriesId = series.id
-                                            } finally {
-                                                isLoadingDetails = false
-                                            }
-                                        }
-                                    },
-                                    onContinueWatchingClick = { item ->
-                                        val seriesId = item.seriesId ?: return@ModernSeriesContent
-                                        scope.launch {
-                                            val fullSeries = viewModel.repository.getSeriesById(seriesId)
-                                            selectedSeries = fullSeries
-                                            selectedSeriesId = seriesId
-                                        }
-                                    },
-                                )
-                            } else {
+                            run {
                                 val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
                                 val onPrimaryColor = MaterialTheme.colorScheme.onPrimary.toArgb()
                                 val tertiaryColor = MaterialTheme.colorScheme.tertiary.toArgb()
@@ -674,7 +615,7 @@ fun SeriesScreen(
                                         .focusProperties { canFocus = false }
                                         .focusable(false)
                                 )
-                            } // end else (Classic UI)
+                            } // end run (Classic UI)
                         }
                     }
                 }

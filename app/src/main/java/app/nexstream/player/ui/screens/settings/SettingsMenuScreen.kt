@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.nexstream.player.R
 import app.nexstream.player.ui.screens.main.AppRoute
-import app.nexstream.player.ui.theme.UiStyle
 
 data class MenuItemData(
     val title: String,
@@ -46,7 +45,6 @@ fun SettingsMenuScreen(
     viewModel: LicenceViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val uiStyle = rememberUiStyle()
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -157,16 +155,12 @@ fun SettingsMenuScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) 12.dp else 0.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Box(modifier = Modifier.onFocusChanged { fs ->
                 if (fs.hasFocus) scope.launch { scrollState.animateScrollTo(0) }
             }) {
-                if (uiStyle == UiStyle.CLASSIC) {
-                    ClassicSettingsMenuList(items = items, onNavigate = onNavigate)
-                } else {
-                    ModernSettingsMenuCards(items = items, onNavigate = onNavigate)
-                }
+                ClassicSettingsMenuList(items = items, onNavigate = onNavigate)
             }
             Spacer(modifier = Modifier.height(120.dp))
         }

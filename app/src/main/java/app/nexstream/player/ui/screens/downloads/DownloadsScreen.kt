@@ -34,8 +34,6 @@ import app.nexstream.player.downloads.DownloadItem
 import app.nexstream.player.downloads.DownloadStatus
 import app.nexstream.player.downloads.NexStreamDownloadManager
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.sp
@@ -110,15 +108,6 @@ fun DownloadsScreen(
         )
     }
 
-    val uiStyle = LocalUiStyle.current
-    if (uiStyle == UiStyle.MODERN) {
-        ModernDownloadsContent(
-            downloads               = downloads,
-            firstItemFocusRequester = firstItemFocusRequester,
-            onCardClick             = { downloadActionItem = it },
-            onRequestSidebarFocus   = onRequestSidebarFocus,
-        )
-    } else {
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
@@ -195,7 +184,6 @@ fun DownloadsScreen(
             }
         }
     }
-    } // end else (Classic UI)
 }
 
 @Composable

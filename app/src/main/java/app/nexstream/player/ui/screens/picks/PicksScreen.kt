@@ -45,12 +45,10 @@ import app.nexstream.player.data.local.entity.WatchlistType
 import app.nexstream.player.data.profile.ProfileManager
 import app.nexstream.player.data.repository.PlaylistRepository
 import app.nexstream.player.ui.components.ContentActionDialog
-import app.nexstream.player.ui.screens.movies.ModernMovieDetailsDialog
+import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
 import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import coil.compose.AsyncImage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
@@ -429,17 +427,6 @@ fun PicksScreen(
         else groups.filter { it.seedTitle == selectedSeed }
     }
 
-    val uiStyle = LocalUiStyle.current
-    if (uiStyle == UiStyle.MODERN) {
-        ModernPicksContent(
-            visibleGroups           = visibleGroups,
-            loading                 = loading,
-            recentIsEmpty           = recent.isEmpty(),
-            firstItemFocusRequester = firstItemFocusRequester,
-            onContentFocused        = onContentFocused,
-            onPickSelected          = { dialogPick = it },
-        )
-    } else {
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
@@ -514,7 +501,6 @@ fun PicksScreen(
             }
         }
     }
-    } // end else (Classic UI)
 
     dialogPick?.let { pick ->
         when {
@@ -522,12 +508,10 @@ fun PicksScreen(
                 val displayMovie  = pickMovieUpdated ?: pickMovieEntity!!
                 val isBookmarked  = displayMovie.id in entityWatchlistIds
                 val activeProfile = watchlistViewModel.profileManager.activeProfile.value
-                ModernMovieDetailsDialog(
+                MovieDetailsDialog(
                     movie               = displayMovie,
                     resumePosition      = pickMovieResumePos,
                     isBookmarked        = isBookmarked,
-                    maxAgeRating        = activeProfile?.maxAgeRating,
-                    allowNr             = activeProfile?.allowNr ?: true,
                     onDismiss           = { dialogPick = null },
                     onPlay              = { startPos ->
                         onPlayerLaunch?.invoke(displayMovie.streamUrl, displayMovie.id, null, null, startPos, displayMovie.name, null, null)
@@ -550,10 +534,6 @@ fun PicksScreen(
                         app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(context, displayMovie.streamUrl, displayMovie.name, displayMovie.posterUrl, activeProfile?.id ?: "default")
                         dialogPick = null
                     },
-                    onFetchCertification    = { viewModel.fetchMovieCertification(displayMovie.id, displayMovie.name) },
-                    onFetchOriginalLanguage = { viewModel.fetchMovieOriginalLanguage(displayMovie.id, displayMovie.name) },
-                    onFetchRtData           = { viewModel.fetchMovieRtData(displayMovie.id, displayMovie.name) },
-                    onFetchTrailerUrl       = { viewModel.fetchMovieTrailerUrl(displayMovie) },
                 )
             }
             pickSeriesEntity != null -> {
@@ -611,11 +591,9 @@ fun PicksScreen(
                         rtCriticsScore = null, rtAudienceScore = null, rtConsensus = null,
                         originalLanguage = null,
                     )
-                    ModernMovieDetailsDialog(
+                    MovieDetailsDialog(
                         movie             = stub,
                         isBookmarked      = isBookmarked,
-                        maxAgeRating      = activeProfile?.maxAgeRating,
-                        allowNr           = activeProfile?.allowNr ?: true,
                         onDismiss         = { dialogPick = null },
                         onPlay            = { _ -> dialogPick = null; onPickSelected?.invoke(pick) },
                         onToggleWatchlist = {

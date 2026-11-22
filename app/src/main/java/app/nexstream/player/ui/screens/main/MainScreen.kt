@@ -61,13 +61,8 @@ import app.nexstream.player.ui.screens.catchup.CatchUpScreen
 import app.nexstream.player.ui.screens.catchup.catchUpDateLabel
 import app.nexstream.player.ui.screens.catchup.todayStart
 import app.nexstream.player.ui.screens.epg.EPGScreen
-import app.nexstream.player.ui.screens.movies.GlassDetailsSheet
-import app.nexstream.player.ui.screens.movies.GlassMoviesContent
-import app.nexstream.player.ui.screens.movies.ModernMovieDetailsDialog
 import app.nexstream.player.ui.screens.movies.MoviesScreen
 import app.nexstream.player.ui.screens.search.SearchScreen
-import app.nexstream.player.ui.screens.series.GlassSeriesContent
-import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.screens.series.SeriesScreen
 import app.nexstream.player.ui.screens.series.SeriesViewModel
 import app.nexstream.player.data.local.entity.SeriesEntity
@@ -84,8 +79,6 @@ import app.nexstream.player.ui.screens.watchlist.WatchlistScreen
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.screens.recentlywatched.RecentlyWatchedScreen
 import app.nexstream.player.ui.screens.home.HomePageViewModel
-import app.nexstream.player.ui.screens.home.GlassHomeScreen
-import app.nexstream.player.ui.screens.home.ModernHomeScreen
 import app.nexstream.player.ui.screens.music.MusicScreen
 import app.nexstream.player.ui.screens.music.MusicViewModel
 import app.nexstream.player.ui.screens.device.DeviceScreen
@@ -94,8 +87,6 @@ import app.nexstream.player.ui.screens.picks.PickItem
 import app.nexstream.player.ui.screens.picks.PicksScreen
 import app.nexstream.player.ui.screens.picks.PicksViewModel
 import app.nexstream.player.ui.screens.reminders.RemindersScreen
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import app.nexstream.player.ui.theme.getStartRouteFlow
 import app.nexstream.player.ui.screens.player.ExternalPlayerManager
 import app.nexstream.player.ui.theme.getExtPlayerLiveTvFlow
@@ -145,7 +136,6 @@ fun MainScreen(
     deviceViewModel: DeviceViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val uiStyle = LocalUiStyle.current
     val repository = viewModel.repository
     val isLoadingVOD by repository.isLoadingVOD.collectAsState()
     val isLoadingSeries by repository.isLoadingSeries.collectAsState()
@@ -361,15 +351,6 @@ fun MainScreen(
     }
 
     fun focusContent() {
-        if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) {
-            when (currentRoute) {
-                AppRoute.Guide -> epgFocusRequest?.invoke()
-                    ?: try { contentFR.requestFocus() } catch (_: Exception) {}
-                AppRoute.LiveTV -> try { contentFR.requestFocus() } catch (_: Exception) {}
-                else -> try { contentFR.requestFocus() } catch (_: Exception) {}
-            }
-            return
-        }
         when (currentRoute) {
             AppRoute.Guide -> epgFocusRequest?.invoke()
                 ?: try { contentFR.requestFocus() } catch (_: Exception) {}
@@ -409,19 +390,6 @@ fun MainScreen(
         val realPreviousRoute = previousRoute
         previousRoute = currentRoute
 
-        if (uiStyle == UiStyle.MODERN || uiStyle == UiStyle.GLASS) {
-            if (isFirstLoad) {
-                isFirstLoad = false; zone = Zone.RAIL
-            }
-            // When a top-nav pill is pressed (zone = RAIL), the new route's category strip
-            // may enter composition and receive auto-focus. Explicitly reclaim focus for
-            // the top nav so the strip never hijacks it on Enter.
-            if (zone == Zone.RAIL) {
-                sidebarRefocusTick++
-            }
-            return@LaunchedEffect
-        }
-
         // ── Classic mode ──────────────────────────────────────────────────────
         val isSettingsSubRoute = currentRoute.isSettings
                 && currentRoute != AppRoute.Settings
@@ -455,13 +423,13 @@ fun MainScreen(
     }
 
     LaunchedEffect(movieCategories.size) {
-        if (uiStyle == UiStyle.CLASSIC && zone == Zone.PANEL && currentRoute == AppRoute.Movies && movieCategories.isNotEmpty()) panelFocusTick++
+        if (zone == Zone.PANEL && currentRoute == AppRoute.Movies && movieCategories.isNotEmpty()) panelFocusTick++
     }
     LaunchedEffect(seriesCategories.size) {
-        if (uiStyle == UiStyle.CLASSIC && zone == Zone.PANEL && currentRoute == AppRoute.Series && seriesCategories.isNotEmpty()) panelFocusTick++
+        if (zone == Zone.PANEL && currentRoute == AppRoute.Series && seriesCategories.isNotEmpty()) panelFocusTick++
     }
     LaunchedEffect(guideCategories.size) {
-        if (uiStyle == UiStyle.CLASSIC && zone == Zone.PANEL && currentRoute == AppRoute.Guide && guideCategories.isNotEmpty()) panelFocusTick++
+        if (zone == Zone.PANEL && currentRoute == AppRoute.Guide && guideCategories.isNotEmpty()) panelFocusTick++
     }
 
     var initialFocusGranted by remember { mutableStateOf(false) }
@@ -474,32 +442,12 @@ fun MainScreen(
         scope.launch { epgPlayerChannel?.let { repository.recordRecentlyWatchedChannel(it) } }
         epgPlayerChannel = null
     }
-    // Glass: content → top nav (one-step back, no category panel)
-    BackHandler(enabled = uiStyle == UiStyle.GLASS && zone != Zone.RAIL && !isDialogOpen) {
-        if (currentRoute == AppRoute.Movies) { lastMovieIndex = 0; movieGridViewRef?.scrollToIndex(0); pendingMovieGoTo = null }
-        if (currentRoute == AppRoute.Series) { lastSeriesIndex = 0; seriesGridViewRef?.scrollToIndex(0); pendingSeriesGoTo = null }
-        zone = Zone.RAIL; sidebarRefocusTick++
-    }
-    // Modern: content → category strip → top nav (two-step back)
-    BackHandler(enabled = uiStyle == UiStyle.MODERN && zone != Zone.RAIL && !isDialogOpen) {
-        if (zone == Zone.CONTENT) {
-            if (currentRoute == AppRoute.Movies) { lastMovieIndex = 0; movieGridViewRef?.scrollToIndex(0); pendingMovieGoTo = null }
-            if (currentRoute == AppRoute.Series) { lastSeriesIndex = 0; seriesGridViewRef?.scrollToIndex(0); pendingSeriesGoTo = null }
-            when {
-                currentRoute == AppRoute.Guide && guideCategories.isNotEmpty() -> { zone = Zone.PANEL; guideStripFocusTick++ }
-                currentRoute.hasCategoryPanel -> { zone = Zone.PANEL; subStripFocusTick++ }
-                else -> { zone = Zone.RAIL; sidebarRefocusTick++ }
-            }
-        } else {
-            zone = Zone.RAIL; sidebarRefocusTick++
-        }
-    }
     // Classic: panel → rail
-    BackHandler(enabled = uiStyle == UiStyle.CLASSIC && zone == Zone.PANEL && sidebarPanelExpanded) {
+    BackHandler(enabled = zone == Zone.PANEL && sidebarPanelExpanded) {
         zone = Zone.RAIL; sidebarPanelExpanded = false; sidebarExpandedRoute = null; sidebarRefocusTick++
     }
     // Classic: content → panel or rail
-    BackHandler(enabled = uiStyle == UiStyle.CLASSIC && zone == Zone.CONTENT && !isDialogOpen) {
+    BackHandler(enabled = zone == Zone.CONTENT && !isDialogOpen) {
         if (currentRoute == AppRoute.Movies) { lastMovieIndex = 0; movieGridViewRef?.scrollToIndex(0); pendingMovieGoTo = null }
         if (currentRoute == AppRoute.Series) { lastSeriesIndex = 0; seriesGridViewRef?.scrollToIndex(0); pendingSeriesGoTo = null }
         movieGridViewRef?.blockFocus(); seriesGridViewRef?.blockFocus(); catchUpGridViewRef?.blockFocus()
@@ -550,17 +498,8 @@ fun MainScreen(
     }
 
     val epgOnBack: () -> Unit = {
-        if (uiStyle == UiStyle.GLASS) {
-            // Glass: no category panel — go straight back to top nav
-            zone = Zone.RAIL; sidebarRefocusTick++
-        } else if (uiStyle == UiStyle.MODERN) {
-            // Modern: step back to guide category strip first (if categories exist), then to top nav
-            if (guideCategories.isNotEmpty()) { zone = Zone.PANEL; guideStripFocusTick++ }
-            else { zone = Zone.RAIL; sidebarRefocusTick++ }
-        } else {
-            if (sidebarPanelExpanded) { zone = Zone.PANEL; panelFocusTick++ }
-            else { zone = Zone.RAIL; sidebarPanelExpanded = false; sidebarExpandedRoute = null; sidebarRefocusTick++ }
-        }
+        if (sidebarPanelExpanded) { zone = Zone.PANEL; panelFocusTick++ }
+        else { zone = Zone.RAIL; sidebarPanelExpanded = false; sidebarExpandedRoute = null; sidebarRefocusTick++ }
     }
 
     // ── Shared callbacks (defined once, referenced in both Modern + Classic layouts) ──
@@ -744,7 +683,6 @@ fun MainScreen(
     }
 
     if (showProfileSwitch) {
-        val switchUiStyle = LocalUiStyle.current
         val switchOnSelected: (app.nexstream.player.data.local.entity.ProfileEntity) -> Unit = { profile ->
             showProfileSwitch = false
             scope.launch { watchlistViewModel.profileManager.setActiveProfile(profile) }
@@ -752,21 +690,12 @@ fun MainScreen(
             selectedMovieCategory = null; selectedSeriesCategory = null; selectedGuideCategory = null
             scope.launch { kotlinx.coroutines.delay(200); zone = Zone.RAIL; sidebarRefocusTick++ }
         }
-        if (switchUiStyle == UiStyle.GLASS) {
-            app.nexstream.player.ui.screens.profile.GlassProfileSelect(
-                profiles        = allProfiles,
-                activeProfileId = activeProfile?.id,
-                onProfileSelected = switchOnSelected,
-                onDismiss = { showProfileSwitch = false },
-            )
-        } else {
-            app.nexstream.player.ui.screens.profile.ProfileSwitchDialog(
-                profiles        = allProfiles,
-                activeProfileId = activeProfile?.id,
-                onProfileSelected = switchOnSelected,
-                onDismiss = { showProfileSwitch = false },
-            )
-        }
+        app.nexstream.player.ui.screens.profile.ProfileSwitchDialog(
+            profiles        = allProfiles,
+            activeProfileId = activeProfile?.id,
+            onProfileSelected = switchOnSelected,
+            onDismiss = { showProfileSwitch = false },
+        )
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -777,109 +706,8 @@ fun MainScreen(
             label = "dialogScrim"
         )
 
-        if (uiStyle == UiStyle.GLASS || uiStyle == UiStyle.MODERN) {
-            ModernMainLayout(
-                showPlayer = showPlayer, epgPlayerVisible = epgPlayerVisible,
-                currentRoute = currentRoute, zone = zone, contentFR = contentFR,
-                sidebarRefocusTick = sidebarRefocusTick, guideStripFocusTick = guideStripFocusTick,
-                subStripFocusTick = subStripFocusTick,
-                activeProfileEmoji = activeProfile?.emoji ?: "👤",
-                activeProfileName = activeProfile?.name ?: "Default",
-                guideCategories = guideCategories, selectedGuideCategory = selectedGuideCategory,
-                movieCategories = movieCategories, selectedMovieCategory = selectedMovieCategory,
-                seriesCategories = seriesCategories, selectedSeriesCategory = selectedSeriesCategory,
-                catchUpAvailableDates = catchUpAvailableDates, catchUpDateLabels = catchUpDateLabels,
-                selectedCatchUpLabel = selectedCatchUpLabel, selectedSearchType = selectedSearchType,
-                selectedMyListType = selectedMyListType, selectedDownloadsType = selectedDownloadsType,
-                settingsSubCategories = settingsSubCategories, selectedSettingsLabel = selectedSettingsLabel,
-                settingsLabelToRoute = settingsLabelToRoute, epgFocusRequest = epgFocusRequest,
-                epgOnBack = epgOnBack, watchlistIds = watchlistIds,
-                pendingEpgChannelName = pendingEpgChannelName, lastMovieIndex = lastMovieIndex,
-                homeRestoreTick = homeRestoreTick, movieRestoreTick = movieRestoreTick,
-                showMovieSearch = showMovieSearch, pendingMovieGoTo = pendingMovieGoTo,
-                lastSeriesIndex = lastSeriesIndex, seriesRestoreTick = seriesRestoreTick,
-                showSeriesSearch = showSeriesSearch, pendingSeriesGoTo = pendingSeriesGoTo,
-                catchUpChannels = catchUpChannels, selectedCatchUpDateKey = selectedCatchUpDateKey,
-                showCatchUpSearch = showCatchUpSearch, catchUpRestoreTick = catchUpRestoreTick,
-                showMyListSearch = showMyListSearch, showMyListClearConfirm = showMyListClearConfirm,
-                selectedRecentType = selectedRecentType, showRecentSearch = showRecentSearch,
-                showRecentClearConfirm = showRecentClearConfirm, selectedPicksCategory = selectedPicksCategory,
-                selectedMusicCategory = selectedMusicCategory,
-                selectedDeviceDate    = selectedDeviceDate,
-                hasJellyfinPlaylist = hasJellyfinPlaylist,
-                currentChannelUrl = currentChannelUrl, currentMovieId = currentMovieId,
-                currentEpisodeId = currentEpisodeId, currentSeriesId = currentSeriesId,
-                currentStartPosition = currentStartPosition, currentCatchupDuration = currentCatchupDuration,
-                currentNowPlayingTitle = currentNowPlayingTitle,
-                currentNowPlayingSubtitle = currentNowPlayingSubtitle,
-                currentNowPlayingDescription = currentNowPlayingDescription,
-                activeProfileId = activeProfile?.id ?: "default",
-                picksViewModel = picksViewModel, watchlistViewModel = watchlistViewModel,
-                repository = repository, context = context, scope = scope,
-                setZone = { zone = it }, incrSidebarRefocusTick = { sidebarRefocusTick++ },
-                incrGuideStripFocusTick = { guideStripFocusTick++ },
-                incrSubStripFocusTick = { subStripFocusTick++ },
-                setCurrentRoute = { currentRoute = it },
-                setSelectedGuideCategory = { selectedGuideCategory = it },
-                setSelectedMovieCategory = { selectedMovieCategory = it },
-                setSelectedSeriesCategory = { selectedSeriesCategory = it },
-                setSelectedCatchUpDateKey = { selectedCatchUpDateKey = it },
-                setSelectedSearchType = { selectedSearchType = it },
-                setSelectedMyListType = { selectedMyListType = it; showMyListSearch = false },
-                setSelectedDownloadsType = { selectedDownloadsType = it },
-                setShowProfileSwitch = { showProfileSwitch = it },
-                setPendingMovieGoTo = { pendingMovieGoTo = it },
-                setShowMovieSearch = { showMovieSearch = it },
-                setPendingSeriesGoTo = { pendingSeriesGoTo = it },
-                setShowSeriesSearch = { showSeriesSearch = it },
-                setPendingEpgChannelName = { pendingEpgChannelName = it },
-                focusContent = { focusContent() },
-                onNavigateToAddPlaylist = onNavigateToAddPlaylist,
-                onPreviousChannel = onPreviousChannelNav, onNextChannel = onNextChannelNav,
-                onEpgPlayerVisibleChange = sharedOnEpgPlayerVisibleChange,
-                onEpgFocusRequestReady = sharedOnEpgFocusRequestReady,
-                onDialogOpen = sharedOnDialogOpen,
-                onPendingEpgChannelConsumed = sharedOnPendingEpgChannelConsumed,
-                onMovieIndexChange = sharedOnMovieIndexChange,
-                onMovieGridViewReady = sharedOnMovieGridViewReady,
-                onMovieCategoryChange = sharedOnMovieCategoryChange,
-                onSilentMovieFilterConsumed = sharedOnSilentMovieFilterConsumed,
-                onKeyboardMovieDismissed = sharedOnKeyboardMovieDismissed,
-                onKeyboardMovieDismissedEmpty = sharedOnKeyboardMovieDismissedEmpty,
-                onSeriesIndexChange = sharedOnSeriesIndexChange,
-                onSeriesGridViewReady = sharedOnSeriesGridViewReady,
-                onSeriesCategoryChange = sharedOnSeriesCategoryChange,
-                onSilentSeriesFilterConsumed = sharedOnSilentSeriesFilterConsumed,
-                onKeyboardSeriesDismissed = sharedOnKeyboardSeriesDismissed,
-                onKeyboardSeriesDismissedEmpty = sharedOnKeyboardSeriesDismissedEmpty,
-                onDownloadEpisode = sharedOnDownloadEpisode,
-                onCatchUpGridViewReady = sharedOnCatchUpGridViewReady,
-                onCatchUpDateChange = sharedOnCatchUpDateChange,
-                onKeyboardCatchUpDismissed = sharedOnKeyboardCatchUpDismissed,
-                onKeyboardCatchUpDismissedEmpty = sharedOnKeyboardCatchUpDismissedEmpty,
-                onDownloadCatchUp = sharedOnDownloadCatchUp,
-                onMyListClearDismissed = sharedOnMyListClearDismissed,
-                onRecentClearDismissed = sharedOnRecentClearDismissed,
-                onNavigateToRoute = sharedOnNavigateToRoute,
-                onTogglePicksWatchlist = sharedOnTogglePicksWatchlist,
-                onPlayerLaunch = sharedOnPlayerLaunch, onPlayerBack = sharedOnPlayerBack,
-                onNowPlayingDescriptionChange = sharedOnNowPlayingDescriptionChange,
-                onPlayNextEpisode = sharedOnPlayNextEpisode,
-                onCatchUpPlay = sharedOnCatchUpPlay, onZoneContent = sharedOnZoneContent,
-                onSearchChannelPlay = sharedOnSearchChannelPlay,
-                onSearchMoviePlay = sharedOnSearchMoviePlay,
-                onWatchlistChannelPlay = sharedOnWatchlistChannelPlay,
-                onRecentChannelPlay = sharedOnRecentChannelPlay,
-                onRefreshSports = { homePageViewModel.refreshSports() },
-                isRefreshingSports = homePageViewModel.isLoadingSports.collectAsState().value,
-                sportsEditTick = sportsEditTick,
-                incrSportsEditTick = { sportsEditTick++ },
-                incrProfilesNavTick = { profilesNavTick++ },
-                useGlassNav = uiStyle == UiStyle.GLASS,
-            )
-        } else {
-            // ── Classic layout: sidebar rail + content ────────────────────────
-            ClassicMainLayout(
+        // ── Classic layout (always) ───────────────────────────────────────────
+        ClassicMainLayout(
                 currentRoute          = currentRoute,
                 zone                  = zone,
                 epgPlayerVisible      = epgPlayerVisible,
@@ -1057,7 +885,6 @@ fun MainScreen(
                 sportsEditTick              = sportsEditTick,
                 incrSportsEditTick          = { sportsEditTick++ },
             )
-        }
 
         if (scrimAlpha > 0f) {
             Box(modifier = Modifier.fillMaxSize()
@@ -1088,155 +915,6 @@ fun MainScreen(
 // Private sub-composables
 // ─────────────────────────────────────────────────────────────────────────────
 
-@Suppress("LongParameterList")
-@Composable
-private fun ModernNavAndStrips(
-    currentRoute: AppRoute,
-    zone: Zone,
-    onNavigate: (AppRoute) -> Unit,
-    onDropToContent: () -> Unit,
-    navFocusTick: Int,
-    activeProfileEmoji: String,
-    activeProfileName: String,
-    onProfileClick: () -> Unit,
-    guideCategories: List<String>,
-    selectedGuideCategory: String?,
-    onSelectGuideCategory: (String?) -> Unit,
-    guideStripFocusTick: Int,
-    movieCategories: List<String>,
-    selectedMovieCategory: String?,
-    onSelectMovieCategory: (String?) -> Unit,
-    seriesCategories: List<String>,
-    selectedSeriesCategory: String?,
-    onSelectSeriesCategory: (String?) -> Unit,
-    catchUpAvailableDates: List<Long>,
-    catchUpDateLabels: List<String>,
-    selectedCatchUpLabel: String?,
-    onSelectCatchUpDate: (String?) -> Unit,
-    selectedSearchType: String?,
-    onSelectSearchType: (String?) -> Unit,
-    selectedMyListType: String?,
-    onSelectMyListType: (String?) -> Unit,
-    selectedDownloadsType: String?,
-    onSelectDownloadsType: (String?) -> Unit,
-    settingsSubCategories: List<String>,
-    selectedSettingsLabel: String?,
-    settingsLabelToRoute: Map<String, AppRoute>,
-    onSelectSettingsLabel: (String?) -> Unit,
-    subStripFocusTick: Int,
-    onFocusUp: () -> Unit,
-    onFocusDown: () -> Unit,
-    onBack: (() -> Unit)? = null,
-    onStopPlayer: () -> Unit = {},
-) {
-    val routeHasStrip = when {
-        currentRoute == AppRoute.Guide && guideCategories.isNotEmpty() -> true
-        currentRoute == AppRoute.Movies && movieCategories.isNotEmpty() -> true
-        currentRoute == AppRoute.Series && seriesCategories.isNotEmpty() -> true
-        currentRoute == AppRoute.CatchUp && catchUpAvailableDates.isNotEmpty() -> true
-        currentRoute == AppRoute.Search  -> true
-        currentRoute == AppRoute.MyList  -> true
-        currentRoute == AppRoute.Downloads -> true
-        currentRoute.isSettings          -> true
-        else -> false
-    }
-    val showTopNav = zone == Zone.RAIL || !routeHasStrip
-    if (showTopNav) {
-        ModernTopNav(
-            currentRoute       = currentRoute,
-            onNavigate         = onNavigate,
-            onDropToContent    = onDropToContent,
-            focusTick          = navFocusTick,
-            activeProfileEmoji = activeProfileEmoji,
-            activeProfileName  = activeProfileName,
-            onProfileClick     = onProfileClick,
-            onStopPlayer       = onStopPlayer,
-        )
-    } else {
-        when {
-            currentRoute == AppRoute.Guide && guideCategories.isNotEmpty() -> ModernCategoryStrip(
-                categories       = guideCategories,
-                selected         = selectedGuideCategory,
-                onSelect         = onSelectGuideCategory,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = guideStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute == AppRoute.Movies && movieCategories.isNotEmpty() -> ModernCategoryStrip(
-                categories       = movieCategories,
-                selected         = selectedMovieCategory,
-                onSelect         = onSelectMovieCategory,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = subStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute == AppRoute.Series && seriesCategories.isNotEmpty() -> ModernCategoryStrip(
-                categories       = seriesCategories,
-                selected         = selectedSeriesCategory,
-                onSelect         = onSelectSeriesCategory,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = subStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute == AppRoute.CatchUp && catchUpAvailableDates.isNotEmpty() -> ModernCategoryStrip(
-                categories       = catchUpDateLabels,
-                selected         = selectedCatchUpLabel,
-                onSelect         = onSelectCatchUpDate,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = subStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute == AppRoute.Search -> ModernCategoryStrip(
-                categories       = listOf("Live TV", "Movies", "Series", "People"),
-                selected         = selectedSearchType,
-                onSelect         = onSelectSearchType,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = subStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute == AppRoute.MyList -> ModernCategoryStrip(
-                categories       = listOf("Live TV", "Movies", "Series", "Reminders"),
-                selected         = selectedMyListType,
-                onSelect         = onSelectMyListType,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = subStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute == AppRoute.Downloads -> ModernCategoryStrip(
-                categories       = listOf("Active", "Completed", "Failed"),
-                selected         = selectedDownloadsType,
-                onSelect         = onSelectDownloadsType,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                focusTick        = subStripFocusTick,
-                showLeadingLogo  = true,
-                onBack           = onBack,
-            )
-            currentRoute.isSettings -> ModernCategoryStrip(
-                categories       = settingsSubCategories,
-                selected         = selectedSettingsLabel,
-                onSelect         = onSelectSettingsLabel,
-                onFocusUp        = onFocusUp,
-                onFocusDown      = onFocusDown,
-                showLeadingLogo  = true,
-                focusTick        = subStripFocusTick,
-                onBack           = onBack,
-            )
-        }
-    }
-}
 
 @Suppress("LongParameterList")
 @Composable
@@ -1882,70 +1560,10 @@ private fun MainContentArea(
     onEpgHeroUrlChange: (String?) -> Unit = {},
 ) {
     var showMultiScreen by remember { mutableStateOf(false) }
-    val contentUiStyle = LocalUiStyle.current
 
-    // Glass movie detail state
-    var glassSelectedMovieId  by remember { mutableStateOf<String?>(null) }
-    var glassMovieEntity      by remember { mutableStateOf<MovieEntity?>(null) }
-    var glassMovieRestoreIdx  by remember { mutableStateOf(0) }
-    var glassMovieRestoreTick by remember { mutableStateOf(0) }
-    // Home → series/movie deep-link (Glass only)
-    var pendingHomeSeriesOpenId by remember { mutableStateOf<String?>(null) }
-    var pendingHomeMovieOpenId  by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(glassSelectedMovieId) {
-        val id = glassSelectedMovieId ?: run { glassMovieEntity = null; return@LaunchedEffect }
-        val base = repository.getMovieById(id) ?: run { glassMovieEntity = null; return@LaunchedEffect }
-        glassMovieEntity = base
-        val detailed = try {
-            repository.getMovieDetails(
-                playlistId = base.playlistId,
-                vodId      = base.id.removePrefix("${base.playlistId}-"),
-            )
-        } catch (_: Exception) { null }
-        if (detailed != null) glassMovieEntity = detailed
-    }
-    // Home → series overlay (Glass): show detail screen within AppRoute.Home, no navigation
-    var glassHomeSeriesId     by remember { mutableStateOf<String?>(null) }
-    var glassHomeSeriesEntity by remember { mutableStateOf<SeriesEntity?>(null) }
-    val glassHomeSeriesEps by remember(glassHomeSeriesId) {
-        if (glassHomeSeriesId != null) repository.getEpisodesForSeries(glassHomeSeriesId!!)
-        else kotlinx.coroutines.flow.flowOf(emptyList())
-    }.collectAsState(initial = emptyList())
-    val glassHomeSeriesSeasons = remember(glassHomeSeriesEps) {
-        glassHomeSeriesEps.map { it.seasonNum }.distinct().sorted()
-    }
-    LaunchedEffect(glassHomeSeriesId) {
-        glassHomeSeriesEntity = glassHomeSeriesId?.let { repository.getSeriesById(it) }
-    }
     Box(modifier = modifier) {
-        // Glass: Live TV channel browser — only rendered when active so preview player is disposed on exit
-        if (contentUiStyle == UiStyle.GLASS && currentRoute == AppRoute.LiveTV) {
-            app.nexstream.player.ui.screens.epg.GlassGuide(
-                selectedCategory         = selectedGuideCategory,
-                isContentFocused         = zone == Zone.CONTENT,
-                watchlistIds             = watchlistIds,
-                onToggleChannelWatchlist = { channelId, channelName, logoUrl, streamUrl ->
-                    val isBookmarked = channelId in watchlistIds
-                    watchlistViewModel.toggleWatchlist(
-                        app.nexstream.player.data.local.entity.WatchlistEntity(
-                            id        = channelId,
-                            profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                            type      = app.nexstream.player.data.local.entity.WatchlistType.CHANNEL,
-                            name      = channelName,
-                            posterUrl = logoUrl,
-                            streamUrl = streamUrl
-                        ),
-                        isBookmarked
-                    )
-                },
-                onFocusUp        = onEpgFocusUp,
-                onChannelPlay    = { url, name -> onPlayerLaunch(url, null, null, null, 0L, name, null, null) },
-                onCategorySelect = onGuideCategoryChange,
-            )
-        }
-
-        // Classic/Modern: EPG always in composition (alpha trick so EPG grid state is preserved)
-        if (contentUiStyle != UiStyle.GLASS) {
+        // EPG always in composition (alpha trick so EPG grid state is preserved)
+        run {
             val epgActive = currentRoute == AppRoute.Guide
             Box(
                 modifier = Modifier.fillMaxSize()
@@ -1993,88 +1611,7 @@ private fun MainContentArea(
         }
 
         when (currentRoute) {
-            AppRoute.Movies -> if (contentUiStyle == UiStyle.GLASS) {
-                val glassMoviesVm: MoviesViewModel = hiltViewModel()
-                val glassMovieList by remember(glassMoviesVm, selectedMovieCategory) {
-                    val cat = if (selectedMovieCategory == "__favourites__" || selectedMovieCategory == "__recent__") null
-                              else selectedMovieCategory
-                    glassMoviesVm.getMoviesByCategory(cat)
-                }.collectAsState(initial = emptyList())
-                // Deep-link from Home "New Movies"
-                LaunchedEffect(pendingHomeMovieOpenId) {
-                    val id = pendingHomeMovieOpenId ?: return@LaunchedEffect
-                    pendingHomeMovieOpenId = null
-                    glassSelectedMovieId = id
-                }
-
-                val glassMovie = glassMovieEntity
-                if (glassMovie != null) {
-                    app.nexstream.player.ui.screens.movies.GlassMovieDetailScreen(
-                        movie          = glassMovie,
-                        resumePosition = glassMovie.lastPlayedPosition,
-                        isBookmarked   = glassMovie.id in watchlistIds,
-                        moreLikeThis   = glassMovieList
-                            .filter { it.categoryName == glassMovie.categoryName && it.id != glassMovie.id }
-                            .take(12),
-                        onBack         = {
-                            glassSelectedMovieId = null
-                            glassMovieEntity = null
-                            glassMovieRestoreTick++
-                        },
-                        onPlay         = { startPos ->
-                            glassSelectedMovieId = null
-                            glassMovieEntity = null
-                            onPlayerLaunch(glassMovie.streamUrl, glassMovie.id, null, null, startPos, glassMovie.name, null, null)
-                            scope.launch {
-                                repository.recordRecentlyWatchedMovie(glassMovie)
-                                onNowPlayingDescriptionChange(glassMovie.plot)
-                            }
-                        },
-                        onToggleWatchlist = {
-                            watchlistViewModel.toggleWatchlist(
-                                app.nexstream.player.data.local.entity.WatchlistEntity(
-                                    id        = glassMovie.id,
-                                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                    type      = app.nexstream.player.data.local.entity.WatchlistType.MOVIE,
-                                    name      = glassMovie.name,
-                                    posterUrl = glassMovie.posterUrl,
-                                    streamUrl = glassMovie.streamUrl,
-                                ),
-                                glassMovie.id in watchlistIds
-                            )
-                        },
-                        onDownload = {
-                            app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(
-                                context   = context,
-                                streamUrl = glassMovie.streamUrl,
-                                title     = glassMovie.name,
-                                posterUrl = glassMovie.posterUrl,
-                            )
-                            glassSelectedMovieId = null
-                            glassMovieEntity = null
-                        },
-                        onMovieClick = { gridItem ->
-                            glassMovieRestoreIdx = glassMovieList.indexOfFirst { it.id == gridItem.id }.coerceAtLeast(0)
-                            glassSelectedMovieId = gridItem.id
-                        },
-                    )
-                } else {
-                    GlassMoviesContent(
-                        movies                  = glassMovieList,
-                        selectedCategory        = selectedMovieCategory,
-                        firstItemFocusRequester = contentFR,
-                        restoreIndex            = glassMovieRestoreIdx,
-                        restoreTick             = glassMovieRestoreTick,
-                        onFocusNavBar           = onRailBack,
-                        onMovieClick            = { movie ->
-                            glassMovieRestoreIdx = glassMovieList.indexOfFirst { it.id == movie.id }.coerceAtLeast(0)
-                            glassSelectedMovieId = movie.id
-                        },
-                        onCategorySelect        = onMovieCategoryChange,
-                        viewModel               = glassMoviesVm,
-                    )
-                }
-            } else {
+            AppRoute.Movies -> {
                 MoviesScreen(
                     restoreIndex  = lastMovieIndex,
                     restoreTick   = movieRestoreTick,
@@ -2105,104 +1642,7 @@ private fun MainContentArea(
                 )
             }
 
-            AppRoute.Series -> if (contentUiStyle == UiStyle.GLASS) {
-                val glassSeriesVm: SeriesViewModel = hiltViewModel()
-                val glassSeriesList by remember(glassSeriesVm, selectedSeriesCategory) {
-                    val cat = if (selectedSeriesCategory == "__favourites__" || selectedSeriesCategory == "__recent__") null
-                              else selectedSeriesCategory
-                    glassSeriesVm.getSeriesByCategory(cat)
-                }.collectAsState(initial = emptyList())
-                var glassSelectedSeries   by remember { mutableStateOf<SeriesEntity?>(null) }
-                var glassSelectedSeriesId by remember { mutableStateOf<String?>(null) }
-                val glassEpisodes by remember(glassSelectedSeriesId) {
-                    if (glassSelectedSeriesId != null) repository.getEpisodesForSeries(glassSelectedSeriesId!!)
-                    else kotlinx.coroutines.flow.flowOf(emptyList())
-                }.collectAsState(initial = emptyList())
-                val glassSeasons = remember(glassEpisodes) {
-                    glassEpisodes.map { it.seasonNum }.distinct().sorted()
-                }
-                var glassSeriesRestoreIdx  by remember { mutableStateOf(0) }
-                var glassSeriesRestoreTick by remember { mutableStateOf(0) }
-
-                // Deep-link from Home rails
-                LaunchedEffect(pendingHomeSeriesOpenId) {
-                    val id = pendingHomeSeriesOpenId ?: return@LaunchedEffect
-                    pendingHomeSeriesOpenId = null
-                    glassSelectedSeries   = repository.getSeriesById(id)
-                    glassSelectedSeriesId = id
-                    if (glassSelectedSeries != null) {
-                        delay(200)
-                        onZoneContent()
-                    }
-                }
-
-                val glassSeries = glassSelectedSeries
-                if (glassSeries != null) {
-                    app.nexstream.player.ui.screens.series.GlassSeriesDetailScreen(
-                        series          = glassSeries,
-                        episodes        = glassEpisodes,
-                        seasons         = glassSeasons,
-                        moreLikeThis    = glassSeriesList
-                            .filter { it.categoryName == glassSeries.categoryName && it.id != glassSeries.id }
-                            .take(12),
-                        isBookmarked    = glassSeries.id in watchlistIds,
-                        onBack          = {
-                            glassSelectedSeries = null; glassSelectedSeriesId = null
-                            glassSeriesRestoreTick++
-                        },
-                        onPlayEpisode   = { streamUrl, episodeId, startPosition, seriesId, seriesName, seasonNum, episodeNum, episodeName ->
-                            glassSelectedSeries = null; glassSelectedSeriesId = null
-                            onPlayerLaunch(streamUrl, null, episodeId, seriesId, startPosition, seriesName, "S${seasonNum}E${episodeNum} - $episodeName", null)
-                            scope.launch {
-                                val fullSeries = repository.getSeriesById(seriesId)
-                                val episode    = repository.getEpisodeById(episodeId)
-                                if (fullSeries != null && episode != null) {
-                                    repository.recordRecentlyWatchedEpisode(fullSeries, episode)
-                                    onNowPlayingDescriptionChange(episode.plot ?: fullSeries.plot)
-                                }
-                            }
-                        },
-                        onToggleWatchlist = {
-                            watchlistViewModel.toggleWatchlist(
-                                app.nexstream.player.data.local.entity.WatchlistEntity(
-                                    id        = glassSeries.id,
-                                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                    type      = app.nexstream.player.data.local.entity.WatchlistType.SERIES,
-                                    name      = glassSeries.name,
-                                    posterUrl = glassSeries.posterUrl,
-                                    streamUrl = null,
-                                ),
-                                glassSeries.id in watchlistIds
-                            )
-                        },
-                        onSeriesClick   = { seriesItem ->
-                            glassSeriesRestoreIdx = glassSeriesList.indexOfFirst { it.id == seriesItem.id }.coerceAtLeast(0)
-                            scope.launch {
-                                glassSelectedSeries   = repository.getSeriesById(seriesItem.id)
-                                glassSelectedSeriesId = seriesItem.id
-                            }
-                        },
-                    )
-                } else {
-                    GlassSeriesContent(
-                        seriesList              = glassSeriesList,
-                        selectedCategory        = selectedSeriesCategory,
-                        firstItemFocusRequester = contentFR,
-                        restoreIndex            = glassSeriesRestoreIdx,
-                        restoreTick             = glassSeriesRestoreTick,
-                        onFocusNavBar           = onRailBack,
-                        onSeriesClick           = { seriesItem ->
-                            glassSeriesRestoreIdx = glassSeriesList.indexOfFirst { it.id == seriesItem.id }.coerceAtLeast(0)
-                            scope.launch {
-                                glassSelectedSeries   = repository.getSeriesById(seriesItem.id)
-                                glassSelectedSeriesId = seriesItem.id
-                            }
-                        },
-                        onCategorySelect        = onSeriesCategoryChange,
-                        viewModel               = glassSeriesVm,
-                    )
-                }
-            } else {
+            AppRoute.Series -> {
                 SeriesScreen(
                     restoreIndex  = lastSeriesIndex,
                     restoreTick   = seriesRestoreTick,
@@ -2348,19 +1788,7 @@ private fun MainContentArea(
             AppRoute.SettingsSyncSettings,
             AppRoute.SettingsChannelGroups,
             AppRoute.SettingsLanguage -> {
-                val settingsUiStyle = LocalUiStyle.current
-                if (settingsUiStyle == UiStyle.GLASS) {
-                    app.nexstream.player.ui.screens.settings.GlassSettings(
-                        currentRoute            = currentRoute,
-                        firstItemFocusRequester = contentFR,
-                        onSectionSelect         = onNavigateToRoute,
-                        onNavigateToAddPlaylist = onNavigateToAddPlaylist,
-                        hasJellyfinPlaylist     = hasJellyfinPlaylist,
-                        activeProfileId         = activeProfileId,
-                        onRefreshSports         = onRefreshSports,
-                        isRefreshingSports      = isRefreshingSports,
-                    )
-                } else when (currentRoute) {
+                when (currentRoute) {
                     AppRoute.Settings           -> app.nexstream.player.ui.screens.settings.SettingsMenuScreen(
                         onNavigate = onNavigateToRoute,
                         playlistsFocusRequester = contentFR,
@@ -2417,121 +1845,26 @@ private fun MainContentArea(
                 viewModel               = picksViewModel
             )
             AppRoute.Home -> {
-                val homeUiStyle = LocalUiStyle.current
-                if (homeUiStyle == UiStyle.GLASS) {
-                    val homeSeriesEntity = glassHomeSeriesEntity
-                    if (homeSeriesEntity != null) {
-                        app.nexstream.player.ui.screens.series.GlassSeriesDetailScreen(
-                            series            = homeSeriesEntity,
-                            episodes          = glassHomeSeriesEps,
-                            seasons           = glassHomeSeriesSeasons,
-                            moreLikeThis      = emptyList(),
-                            isBookmarked      = homeSeriesEntity.id in watchlistIds,
-                            onBack            = {
-                                glassHomeSeriesId     = null
-                                glassHomeSeriesEntity = null
-                            },
-                            onPlayEpisode     = { streamUrl, episodeId, startPosition, seriesId, seriesName, seasonNum, episodeNum, episodeName ->
-                                glassHomeSeriesId     = null
-                                glassHomeSeriesEntity = null
-                                onPlayerLaunch(streamUrl, null, episodeId, seriesId, startPosition, seriesName, "S${seasonNum}E${episodeNum} - $episodeName", null)
-                                scope.launch {
-                                    val fullSeries = repository.getSeriesById(seriesId)
-                                    val episode    = repository.getEpisodeById(episodeId)
-                                    if (fullSeries != null && episode != null) {
-                                        repository.recordRecentlyWatchedEpisode(fullSeries, episode)
-                                        onNowPlayingDescriptionChange(episode.plot ?: fullSeries.plot)
-                                    }
-                                }
-                            },
-                            onToggleWatchlist = {
-                                watchlistViewModel.toggleWatchlist(
-                                    app.nexstream.player.data.local.entity.WatchlistEntity(
-                                        id        = homeSeriesEntity.id,
-                                        profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                        type      = app.nexstream.player.data.local.entity.WatchlistType.SERIES,
-                                        name      = homeSeriesEntity.name,
-                                        posterUrl = homeSeriesEntity.posterUrl,
-                                        streamUrl = null,
-                                    ),
-                                    homeSeriesEntity.id in watchlistIds
-                                )
-                            },
-                            onSeriesClick     = { seriesItem ->
-                                scope.launch {
-                                    glassHomeSeriesEntity = repository.getSeriesById(seriesItem.id)
-                                    glassHomeSeriesId     = seriesItem.id
-                                }
-                            },
-                        )
-                    } else {
-                        GlassHomeScreen(
-                            firstItemFocusRequester  = contentFR,
-                            homeRestoreTick          = homeRestoreTick,
-                            profileId                = activeProfileId,
-                            watchlistIds             = watchlistIds,
-                            onPickSelected           = onPickSelected,
-                            onPlayerLaunch           = onPlayerLaunch,
-                            onChannelPlay            = onWatchlistChannelPlay,
-                            onToggleChannelWatchlist = { channelId, channelName, logoUrl, streamUrl ->
-                                watchlistViewModel.toggleWatchlist(
-                                    app.nexstream.player.data.local.entity.WatchlistEntity(
-                                        id        = channelId,
-                                        profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                        type      = app.nexstream.player.data.local.entity.WatchlistType.CHANNEL,
-                                        name      = channelName,
-                                        posterUrl = logoUrl,
-                                        streamUrl = streamUrl,
-                                    ),
-                                    channelId in watchlistIds
-                                )
-                            },
-                            onSeriesOpen             = { seriesId -> glassHomeSeriesId = seriesId },
-                            onMovieSelected          = { movieId ->
-                                pendingHomeMovieOpenId = movieId
-                                onNavigateToRoute(AppRoute.Movies)
-                            },
-                            onGoToEpg                = { channelName -> onGoToEpgForChannel(channelName) },
-                            onFocusNavBar            = onRailBack,
-                            sportsEditTick           = sportsEditTick,
-                        )
-                    }
-                } else {
-                    ModernHomeScreen(
-                        firstItemFocusRequester = contentFR,
-                        homeRestoreTick         = homeRestoreTick,
-                        onPickSelected          = onPickSelected,
-                        onPlayerLaunch          = onPlayerLaunch,
-                        onChannelPlay           = onWatchlistChannelPlay,
-                        onGoToEpg               = { channelName ->
-                            onGoToEpgForChannel(channelName)
-                        },
-                        sportsEditTick          = sportsEditTick,
-                    )
-                }
+                app.nexstream.player.ui.screens.home.ClassicHomeScreen(
+                    firstItemFocusRequester = contentFR,
+                    homeRestoreTick         = homeRestoreTick,
+                    onPickSelected          = onPickSelected,
+                    onPlayerLaunch          = onPlayerLaunch,
+                    onChannelPlay           = onWatchlistChannelPlay,
+                    onGoToEpg               = { channelName -> onGoToEpgForChannel(channelName) },
+                    sportsEditTick          = sportsEditTick,
+                )
             }
             AppRoute.Sports -> {
-                val sportsHomeVm: app.nexstream.player.ui.screens.home.HomePageViewModel = hiltViewModel()
-                val sportsEvents by sportsHomeVm.filteredSportsEvents.collectAsState()
-                val sportsCategories by sportsHomeVm.sportsCategories.collectAsState()
-                val selectedSportCat by sportsHomeVm.selectedSportCategory.collectAsState()
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.background)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = app.nexstream.player.ui.theme.GlassTokens.ScreenGutter, vertical = 24.dp),
-                ) {
-                    app.nexstream.player.ui.screens.home.GlassSportsScreen(
-                        events           = sportsEvents,
-                        categories       = sportsCategories,
-                        selectedCategory = selectedSportCat,
-                        onCategorySelect = { sportsHomeVm.selectSportCategory(it) },
-                        onChannelPlay    = onSearchChannelPlay,
-                        onFocusNavBar    = onRailBack,
-                        firstItemFocusRequester = contentFR,
-                    )
-                }
+                app.nexstream.player.ui.screens.home.ClassicHomeScreen(
+                    firstItemFocusRequester = contentFR,
+                    homeRestoreTick         = 0,
+                    onPickSelected          = onPickSelected,
+                    onPlayerLaunch          = onPlayerLaunch,
+                    onChannelPlay           = onSearchChannelPlay,
+                    onGoToEpg               = onGoToEpgForChannel,
+                    sportsEditTick          = sportsEditTick,
+                )
             }
             AppRoute.Music -> MusicScreen(
                 selectedCategory = selectedMusicCategory,
@@ -2544,21 +1877,9 @@ private fun MainContentArea(
                 isContentFocused        = zone == Zone.CONTENT,
                 onPlayerLaunch          = onPlayerLaunch,
             )
-            // Glass Guide = EPG programme grid; Live TV is handled by GlassGuide block above
-            AppRoute.Guide -> if (contentUiStyle == UiStyle.GLASS) {
-                app.nexstream.player.ui.screens.epg.GlassEpgGuide(
-                    selectedCategory        = selectedGuideCategory,
-                    guideCategories         = guideCategories,
-                    isContentFocused        = zone == Zone.CONTENT,
-                    watchlistIds            = watchlistIds,
-                    firstItemFocusRequester = contentFR,
-                    onFocusUp               = onEpgFocusUp,
-                    onChannelPlay           = { url, name -> onPlayerLaunch(url, null, null, null, 0L, name, null, null) },
-                    onCategorySelect        = onGuideCategoryChange,
-                    onHeroUrlChange         = onEpgHeroUrlChange,
-                )
-            }
-            AppRoute.LiveTV -> Unit // handled by GlassGuide block above the when()
+            // EPG (Guide) is always rendered by the alpha-trick block above the when()
+            AppRoute.Guide -> Unit
+            AppRoute.LiveTV -> Unit
             else -> Unit
         }
 
@@ -2593,397 +1914,3 @@ private fun MainContentArea(
     }
 }
 
-@Suppress("LongParameterList")
-@Composable
-private fun ModernMainLayout(
-    showPlayer: Boolean,
-    epgPlayerVisible: Boolean,
-    currentRoute: AppRoute,
-    zone: Zone,
-    contentFR: FocusRequester,
-    sidebarRefocusTick: Int,
-    guideStripFocusTick: Int,
-    subStripFocusTick: Int,
-    activeProfileEmoji: String,
-    activeProfileName: String,
-    guideCategories: List<String>,
-    selectedGuideCategory: String?,
-    movieCategories: List<String>,
-    selectedMovieCategory: String?,
-    seriesCategories: List<String>,
-    selectedSeriesCategory: String?,
-    catchUpAvailableDates: List<Long>,
-    catchUpDateLabels: List<String>,
-    selectedCatchUpLabel: String?,
-    selectedSearchType: String?,
-    selectedMyListType: String?,
-    selectedDownloadsType: String?,
-    settingsSubCategories: List<String>,
-    selectedSettingsLabel: String?,
-    settingsLabelToRoute: Map<String, AppRoute>,
-    epgFocusRequest: (() -> Unit)?,
-    epgOnBack: () -> Unit,
-    watchlistIds: Set<String>,
-    pendingEpgChannelName: String?,
-    lastMovieIndex: Int,
-    homeRestoreTick: Int,
-    movieRestoreTick: Int,
-    showMovieSearch: Boolean,
-    pendingMovieGoTo: String?,
-    lastSeriesIndex: Int,
-    seriesRestoreTick: Int,
-    showSeriesSearch: Boolean,
-    pendingSeriesGoTo: String?,
-    catchUpChannels: List<ChannelEntity>,
-    selectedCatchUpDateKey: String?,
-    showCatchUpSearch: Boolean,
-    catchUpRestoreTick: Int,
-    showMyListSearch: Boolean,
-    showMyListClearConfirm: Boolean,
-    selectedRecentType: String?,
-    showRecentSearch: Boolean,
-    showRecentClearConfirm: Boolean,
-    selectedPicksCategory: String?,
-    selectedMusicCategory: String?,
-    selectedDeviceDate: String?,
-    hasJellyfinPlaylist: Boolean,
-    currentChannelUrl: String,
-    currentMovieId: String?,
-    currentEpisodeId: String?,
-    currentSeriesId: String?,
-    currentStartPosition: Long,
-    currentCatchupDuration: Long,
-    currentNowPlayingTitle: String?,
-    currentNowPlayingSubtitle: String?,
-    currentNowPlayingDescription: String?,
-    activeProfileId: String,
-    picksViewModel: PicksViewModel,
-    watchlistViewModel: WatchlistViewModel,
-    repository: PlaylistRepository,
-    context: android.content.Context,
-    scope: kotlinx.coroutines.CoroutineScope,
-    // Setters
-    setZone: (Zone) -> Unit,
-    incrSidebarRefocusTick: () -> Unit,
-    incrGuideStripFocusTick: () -> Unit,
-    incrSubStripFocusTick: () -> Unit,
-    setCurrentRoute: (AppRoute) -> Unit,
-    setSelectedGuideCategory: (String?) -> Unit,
-    setSelectedMovieCategory: (String?) -> Unit,
-    setSelectedSeriesCategory: (String?) -> Unit,
-    setSelectedCatchUpDateKey: (String?) -> Unit,
-    setSelectedSearchType: (String?) -> Unit,
-    setSelectedMyListType: (String?) -> Unit,
-    setSelectedDownloadsType: (String?) -> Unit,
-    setShowProfileSwitch: (Boolean) -> Unit,
-    setPendingMovieGoTo: (String?) -> Unit,
-    setShowMovieSearch: (Boolean) -> Unit,
-    setPendingSeriesGoTo: (String?) -> Unit,
-    setShowSeriesSearch: (Boolean) -> Unit,
-    setPendingEpgChannelName: (String?) -> Unit,
-    focusContent: () -> Unit,
-    onNavigateToAddPlaylist: () -> Unit,
-    onPreviousChannel: (() -> Unit)?,
-    onNextChannel: (() -> Unit)?,
-    // Shared callbacks
-    onEpgPlayerVisibleChange: (Boolean) -> Unit,
-    onEpgFocusRequestReady: ((() -> Unit)?) -> Unit,
-    onDialogOpen: (Boolean) -> Unit,
-    onPendingEpgChannelConsumed: () -> Unit,
-    onMovieIndexChange: (Int) -> Unit,
-    onMovieGridViewReady: (PosterGridView?) -> Unit,
-    onMovieCategoryChange: (String?) -> Unit,
-    onSilentMovieFilterConsumed: () -> Unit,
-    onKeyboardMovieDismissed: () -> Unit,
-    onKeyboardMovieDismissedEmpty: () -> Unit = {},
-    onSeriesIndexChange: (Int) -> Unit,
-    onSeriesGridViewReady: (PosterGridView?) -> Unit,
-    onSeriesCategoryChange: (String?) -> Unit,
-    onSilentSeriesFilterConsumed: () -> Unit,
-    onKeyboardSeriesDismissed: () -> Unit,
-    onKeyboardSeriesDismissedEmpty: () -> Unit = {},
-    onDownloadEpisode: (String, String) -> Unit,
-    onCatchUpGridViewReady: (PosterGridView?) -> Unit,
-    onCatchUpDateChange: (String?) -> Unit,
-    onKeyboardCatchUpDismissed: () -> Unit,
-    onKeyboardCatchUpDismissedEmpty: () -> Unit = {},
-    onDownloadCatchUp: (String, String) -> Unit,
-    onMyListClearDismissed: () -> Unit,
-    onRecentClearDismissed: () -> Unit,
-    onNavigateToRoute: (AppRoute) -> Unit,
-    onTogglePicksWatchlist: (PickItem, Boolean) -> Unit,
-    onPlayerLaunch: (String, String?, String?, String?, Long, String?, String?, String?) -> Unit,
-    onPlayerBack: (AppRoute) -> Unit,
-    onNowPlayingDescriptionChange: (String?) -> Unit,
-    onPlayNextEpisode: (EpisodeEntity) -> Unit,
-    onCatchUpPlay: (String, String, String?, String?, Long) -> Unit,
-    onZoneContent: () -> Unit,
-    onSearchChannelPlay: (String, String) -> Unit,
-    onSearchMoviePlay: (MovieEntity) -> Unit,
-    onWatchlistChannelPlay: (String, String) -> Unit,
-    onRecentChannelPlay: (String, String) -> Unit,
-    onRefreshSports: () -> Unit,
-    isRefreshingSports: Boolean,
-    sportsEditTick: Int = 0,
-    incrSportsEditTick: () -> Unit = {},
-    incrProfilesNavTick: () -> Unit = {},
-    useGlassNav: Boolean = false,
-) {
-    val onGoToMovie: (String) -> Unit = { name ->
-        setPendingMovieGoTo(name); setShowMovieSearch(false)
-        setSelectedMovieCategory(null); setCurrentRoute(AppRoute.Movies); setZone(Zone.CONTENT)
-    }
-    val onGoToSeries: (String) -> Unit = { name ->
-        setPendingSeriesGoTo(name); setShowSeriesSearch(false)
-        setSelectedSeriesCategory(null); setCurrentRoute(AppRoute.Series); setZone(Zone.CONTENT)
-    }
-    val onGoToEpgForChannel: (String) -> Unit = { channelName ->
-        setPendingEpgChannelName(channelName); setCurrentRoute(AppRoute.Guide)
-        setSelectedGuideCategory(null); setZone(Zone.CONTENT)
-        scope.launch { kotlinx.coroutines.delay(300); focusContent() }
-    }
-    val onPickSelected: (PickItem) -> Unit = { pick ->
-        if (pick.mediaType == "movie") {
-            setPendingMovieGoTo(pick.title); setShowMovieSearch(false)
-            setSelectedMovieCategory(null); setCurrentRoute(AppRoute.Movies); setZone(Zone.CONTENT)
-        } else {
-            setPendingSeriesGoTo(pick.title); setShowSeriesSearch(false)
-            setSelectedSeriesCategory(null); setCurrentRoute(AppRoute.Series); setZone(Zone.CONTENT)
-        }
-    }
-    val onPanelBack: () -> Unit = { setZone(Zone.RAIL); incrSidebarRefocusTick() }
-    val onRailBack: () -> Unit  = { setZone(Zone.RAIL); incrSidebarRefocusTick() }
-
-    var epgHeroUrl by remember { mutableStateOf<String?>(null) }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Base EPG colour prevents black flash while artwork loads
-        if (useGlassNav) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF0D0B07)))
-        }
-        // Full-screen EPG artwork behind nav bar + content (Guide only)
-        if (useGlassNav && epgHeroUrl != null) {
-            AsyncImage(
-                model              = epgHeroUrl,
-                contentDescription = null,
-                contentScale       = ContentScale.Crop,
-                modifier           = Modifier.fillMaxSize(),
-            )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f   to Color(0x990D0B07),
-                            0.4f to Color(0xCC0D0B07),
-                            1f   to Color(0xF00D0B07),
-                        )
-                    )
-            )
-        }
-
-    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
-        if (!showPlayer && !epgPlayerVisible) {
-            if (useGlassNav) {
-                GlassTopNav(
-                    currentRoute       = currentRoute,
-                    onNavigate         = { route ->
-                        if (showPlayer) onPlayerBack(currentRoute)
-                        setCurrentRoute(route)
-                        setZone(Zone.CONTENT)
-                        scope.launch { kotlinx.coroutines.delay(50); focusContent() }
-                    },
-                    onDropToContent    = { setZone(Zone.CONTENT); focusContent() },
-                    focusTick          = sidebarRefocusTick,
-                    activeProfileEmoji = activeProfileEmoji,
-                    activeProfileName  = activeProfileName,
-                    onProfileClick     = { setShowProfileSwitch(true) },
-                    onSearchClick      = {
-                        setCurrentRoute(AppRoute.Search)
-                        setZone(Zone.CONTENT)
-                        scope.launch { kotlinx.coroutines.delay(50); focusContent() }
-                    },
-                    onSettingsClick    = {
-                        setCurrentRoute(AppRoute.Settings)
-                        setZone(Zone.CONTENT)
-                        scope.launch { kotlinx.coroutines.delay(50); focusContent() }
-                    },
-                    onStopPlayer       = { if (showPlayer) onPlayerBack(currentRoute) },
-                )
-            } else {
-            ModernNavAndStrips(
-                currentRoute       = currentRoute,
-                zone               = zone,
-                onNavigate         = { setCurrentRoute(it) },
-                onDropToContent    = {
-                    when {
-                        currentRoute == AppRoute.Guide && guideCategories.isNotEmpty() ->
-                            { setZone(Zone.PANEL); incrGuideStripFocusTick() }
-                        currentRoute in setOf(AppRoute.Movies, AppRoute.Series, AppRoute.Search,
-                            AppRoute.MyList, AppRoute.Downloads) ->
-                            { setZone(Zone.PANEL); incrSubStripFocusTick() }
-                        currentRoute == AppRoute.CatchUp && catchUpAvailableDates.isNotEmpty() ->
-                            { setZone(Zone.PANEL); incrSubStripFocusTick() }
-                        currentRoute.isSettings -> { setZone(Zone.PANEL); incrSubStripFocusTick() }
-                        else -> { setZone(Zone.CONTENT); focusContent() }
-                    }
-                },
-                navFocusTick       = sidebarRefocusTick,
-                activeProfileEmoji = activeProfileEmoji,
-                activeProfileName  = activeProfileName,
-                onProfileClick     = { setShowProfileSwitch(true) },
-                guideCategories    = guideCategories,
-                selectedGuideCategory = selectedGuideCategory,
-                onSelectGuideCategory = { setSelectedGuideCategory(it) },
-                guideStripFocusTick = guideStripFocusTick,
-                movieCategories    = movieCategories,
-                selectedMovieCategory = selectedMovieCategory,
-                onSelectMovieCategory = { setSelectedMovieCategory(it) },
-                seriesCategories   = seriesCategories,
-                selectedSeriesCategory = selectedSeriesCategory,
-                onSelectSeriesCategory = { setSelectedSeriesCategory(it) },
-                catchUpAvailableDates = catchUpAvailableDates,
-                catchUpDateLabels  = catchUpDateLabels,
-                selectedCatchUpLabel = selectedCatchUpLabel,
-                onSelectCatchUpDate = { label ->
-                    val idx = catchUpDateLabels.indexOf(label)
-                    setSelectedCatchUpDateKey(if (idx >= 0) catchUpAvailableDates.getOrNull(idx)?.toString() else null)
-                },
-                selectedSearchType = selectedSearchType,
-                onSelectSearchType = { setSelectedSearchType(it) },
-                selectedMyListType = selectedMyListType,
-                onSelectMyListType = { setSelectedMyListType(it) },
-                selectedDownloadsType = selectedDownloadsType,
-                onSelectDownloadsType = { setSelectedDownloadsType(it) },
-                settingsSubCategories = settingsSubCategories,
-                selectedSettingsLabel = selectedSettingsLabel,
-                settingsLabelToRoute  = settingsLabelToRoute,
-                onSelectSettingsLabel = { label ->
-                    if (label == "Profiles") incrProfilesNavTick()
-                    setCurrentRoute(if (label == null) AppRoute.Settings else settingsLabelToRoute[label] ?: AppRoute.Settings)
-                },
-                subStripFocusTick  = subStripFocusTick,
-                onFocusUp          = { setZone(Zone.RAIL); incrSidebarRefocusTick() },
-                onFocusDown        = { setZone(Zone.CONTENT); focusContent() },
-                onBack             = { setZone(Zone.RAIL); incrSidebarRefocusTick() },
-                onStopPlayer       = { if (showPlayer) onPlayerBack(currentRoute) },
-            )
-            } // end else (ModernNavAndStrips)
-        }
-        MainContentArea(
-            modifier = Modifier.weight(1f).fillMaxWidth()
-                .then(
-                    if (useGlassNav && epgHeroUrl != null) Modifier
-                    else Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.background)
-                )
-                .focusRequester(contentFR),
-            currentRoute          = currentRoute,
-            zone                  = zone,
-            contentFR             = contentFR,
-            sidebarPanelExpanded  = false,
-            epgPlayerVisible      = epgPlayerVisible,
-            selectedGuideCategory = selectedGuideCategory,
-            guideCategories       = guideCategories,
-            epgFocusRequest       = epgFocusRequest,
-            watchlistIds          = watchlistIds,
-            pendingEpgChannelName = pendingEpgChannelName,
-            epgOnBack             = epgOnBack,
-            onEpgFocusUp          = { incrGuideStripFocusTick() },
-            homeRestoreTick       = homeRestoreTick,
-            lastMovieIndex        = lastMovieIndex,
-            movieRestoreTick      = movieRestoreTick,
-            selectedMovieCategory = selectedMovieCategory,
-            showMovieSearch       = showMovieSearch,
-            pendingMovieGoTo      = pendingMovieGoTo,
-            lastSeriesIndex       = lastSeriesIndex,
-            seriesRestoreTick     = seriesRestoreTick,
-            selectedSeriesCategory = selectedSeriesCategory,
-            showSeriesSearch      = showSeriesSearch,
-            pendingSeriesGoTo     = pendingSeriesGoTo,
-            catchUpChannels       = catchUpChannels,
-            selectedCatchUpDateKey = selectedCatchUpDateKey,
-            showCatchUpSearch     = showCatchUpSearch,
-            catchUpRestoreTick    = catchUpRestoreTick,
-            selectedDownloadsType = selectedDownloadsType,
-            selectedSearchType    = selectedSearchType,
-            selectedMyListType    = selectedMyListType,
-            showMyListSearch      = showMyListSearch,
-            showMyListClearConfirm = showMyListClearConfirm,
-            selectedRecentType    = selectedRecentType,
-            showRecentSearch      = showRecentSearch,
-            showRecentClearConfirm = showRecentClearConfirm,
-            selectedPicksCategory = selectedPicksCategory,
-            selectedMusicCategory = selectedMusicCategory,
-            selectedDeviceDate    = selectedDeviceDate,
-            hasJellyfinPlaylist   = hasJellyfinPlaylist,
-            showPlayer            = showPlayer,
-            currentChannelUrl     = currentChannelUrl,
-            currentMovieId        = currentMovieId,
-            currentEpisodeId      = currentEpisodeId,
-            currentSeriesId       = currentSeriesId,
-            currentStartPosition  = currentStartPosition,
-            currentCatchupDuration = currentCatchupDuration,
-            currentNowPlayingTitle       = currentNowPlayingTitle,
-            currentNowPlayingSubtitle    = currentNowPlayingSubtitle,
-            currentNowPlayingDescription = currentNowPlayingDescription,
-            activeProfileId    = activeProfileId,
-            picksViewModel     = picksViewModel,
-            watchlistViewModel = watchlistViewModel,
-            repository         = repository,
-            context            = context,
-            scope              = scope,
-            onNavigateToAddPlaylist      = onNavigateToAddPlaylist,
-            onEpgPlayerVisibleChange     = onEpgPlayerVisibleChange,
-            onEpgFocusRequestReady       = onEpgFocusRequestReady,
-            onDialogOpen                 = onDialogOpen,
-            onPendingEpgChannelConsumed  = onPendingEpgChannelConsumed,
-            onMovieIndexChange           = onMovieIndexChange,
-            onMovieGridViewReady         = onMovieGridViewReady,
-            onMovieCategoryChange        = onMovieCategoryChange,
-            onSilentMovieFilterConsumed  = onSilentMovieFilterConsumed,
-            onKeyboardMovieDismissed     = onKeyboardMovieDismissed,
-            onKeyboardMovieDismissedEmpty = onKeyboardMovieDismissedEmpty,
-            onSeriesIndexChange          = onSeriesIndexChange,
-            onSeriesGridViewReady        = onSeriesGridViewReady,
-            onSeriesCategoryChange       = onSeriesCategoryChange,
-            onSilentSeriesFilterConsumed = onSilentSeriesFilterConsumed,
-            onKeyboardSeriesDismissed    = onKeyboardSeriesDismissed,
-            onKeyboardSeriesDismissedEmpty = onKeyboardSeriesDismissedEmpty,
-            onDownloadEpisode            = onDownloadEpisode,
-            onCatchUpGridViewReady          = onCatchUpGridViewReady,
-            onCatchUpDateChange             = onCatchUpDateChange,
-            onKeyboardCatchUpDismissed      = onKeyboardCatchUpDismissed,
-            onKeyboardCatchUpDismissedEmpty = onKeyboardCatchUpDismissedEmpty,
-            onDownloadCatchUp               = onDownloadCatchUp,
-            onMyListClearDismissed          = onMyListClearDismissed,
-            onRecentClearDismissed       = onRecentClearDismissed,
-            onGoToMovie                  = onGoToMovie,
-            onGoToSeries                 = onGoToSeries,
-            onGoToEpgForChannel          = onGoToEpgForChannel,
-            onNavigateToRoute            = onNavigateToRoute,
-            onPickSelected               = onPickSelected,
-            onTogglePicksWatchlist       = onTogglePicksWatchlist,
-            onPlayerLaunch               = onPlayerLaunch,
-            onPlayerBack                 = onPlayerBack,
-            onNowPlayingDescriptionChange = onNowPlayingDescriptionChange,
-            onPlayNextEpisode            = onPlayNextEpisode,
-            onPreviousChannel            = onPreviousChannel,
-            onNextChannel                = onNextChannel,
-            onCatchUpPlay                = onCatchUpPlay,
-            onPanelBack                  = onPanelBack,
-            onRailBack                   = onRailBack,
-            onZoneContent                = onZoneContent,
-            onSearchSeriesClick          = { setCurrentRoute(AppRoute.Series) },
-            onSearchChannelPlay          = onSearchChannelPlay,
-            onSearchMoviePlay            = onSearchMoviePlay,
-            onWatchlistChannelPlay       = onWatchlistChannelPlay,
-            onRecentChannelPlay          = onRecentChannelPlay,
-            onRefreshSports              = onRefreshSports,
-            isRefreshingSports           = isRefreshingSports,
-            sportsEditTick               = sportsEditTick,
-            onGuideCategoryChange        = setSelectedGuideCategory,
-            onEpgHeroUrlChange           = { epgHeroUrl = it },
-        )
-    }
-    } // Box
-}

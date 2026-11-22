@@ -35,8 +35,6 @@ import app.nexstream.player.data.local.entity.ProfileEntity
 import app.nexstream.player.data.profile.ProfileManager
 import app.nexstream.player.data.sync.ProfileSyncManager
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
-import app.nexstream.player.ui.theme.LocalUiStyle
-import app.nexstream.player.ui.theme.UiStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,8 +89,6 @@ fun ProfilesSettingsScreen(
     val nsTheme = LocalNexStreamTheme.current
     val sTheme  = nsTheme.sidebar
     val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
-    val uiStyle = LocalUiStyle.current
-
     val isRestricted    = activeProfile?.isRestricted == true
     val visibleProfiles = if (isRestricted) profiles.filter { it.id == activeProfile?.id } else profiles
 
@@ -101,15 +97,13 @@ fun ProfilesSettingsScreen(
     val addFR  = remember { FocusRequester() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (uiStyle != UiStyle.MODERN) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text("Profiles", style = MaterialTheme.typography.titleMedium, color = sTheme.categoryText)
-            }
-            HorizontalDivider(color = sTheme.divider)
+        Box(
+            modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text("Profiles", style = MaterialTheme.typography.titleMedium, color = sTheme.categoryText)
         }
+        HorizontalDivider(color = sTheme.divider)
         Column(
             modifier = Modifier
                 .weight(1f)
