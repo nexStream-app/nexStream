@@ -163,9 +163,24 @@ class CatchUpViewModel @Inject constructor(
                     async(Dispatchers.IO) {
                         try {
                             val epgId = channel.epgChannelId ?: return@async
-                            val result = repository.getProgramsForChannelInRange(epgId, start, now)
+                            var result = repository.getProgramsForChannelInRange(epgId, start, now)
                                 .first()
                                 .filter { it.endTime <= now && it.startTime >= start }
+
+                            // On first install the xmltv.php feed has no historical data yet.
+                            // Fall back to the Xtream get_simple_data_table API which serves
+                            // the server's own catch-up archive and always has 7 days of history.
+                            if (result.isEmpty()) {
+                                val sid = channel.streamId?.toIntOrNull()
+                                if (sid != null) {
+                                    val live = repository.getCatchUpListings(channel, sid)
+                                    if (live.isNotEmpty()) {
+                                        repository.storeCatchUpListings(live)
+                                        result = live
+                                    }
+                                }
+                            }
+
                             accumulated.withLock { partial.addAll(result) }
                         } catch (_: Exception) {}
                     }

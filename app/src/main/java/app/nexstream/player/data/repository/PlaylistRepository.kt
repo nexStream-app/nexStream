@@ -1902,6 +1902,12 @@ class PlaylistRepository @Inject constructor(
         }
     }
 
+    suspend fun storeCatchUpListings(programs: List<ProgramEntity>) {
+        withContext(Dispatchers.IO) {
+            database.programDao().insertAll(programs)
+        }
+    }
+
     fun setLoadingEPG(loading: Boolean)    { _isLoadingEPG.value    = loading }
     fun setLoadingVOD(loading: Boolean)    { _isLoadingVOD.value    = loading }
     fun setLoadingSeries(loading: Boolean) { _isLoadingSeries.value = loading }
