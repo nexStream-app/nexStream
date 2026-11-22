@@ -39,7 +39,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.nexstream.player.data.local.entity.ChannelEntity
-import app.nexstream.player.data.local.entity.EpisodeEntity
 import app.nexstream.player.data.local.entity.MovieEntity
 import app.nexstream.player.data.local.entity.ProgramEntity
 import app.nexstream.player.data.local.entity.SeriesEntity
@@ -49,8 +48,6 @@ import app.nexstream.player.ui.screens.watchlist.ChannelDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import kotlinx.coroutines.launch
 import app.nexstream.player.ui.components.ContentCard
-import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
-import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.components.TvKeyboardSheet
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import app.nexstream.player.ui.theme.LocalNsAccent
@@ -72,6 +69,9 @@ fun SearchScreen(
     selectedType: String? = null,
     firstItemFocusRequester: FocusRequester? = null,
     onRequestSidebarFocus: () -> Unit = {},
+    onNavigateToMovieDetail: (MovieEntity) -> Unit = {},
+    onNavigateToSeriesDetail: (SeriesEntity) -> Unit = {},
+    onNavigateToPeopleDetail: (PersonResult) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel(),
     watchlistViewModel: WatchlistViewModel = hiltViewModel()
 ) {
@@ -82,22 +82,9 @@ fun SearchScreen(
     val query by viewModel.query.collectAsState()
     val results by viewModel.results.collectAsState()
     val selectedPerson by viewModel.selectedPerson.collectAsState()
-    val personDetail by viewModel.personDetail.collectAsState()
-    val personDetailLoading by viewModel.personDetailLoading.collectAsState()
     val watchlistIds by watchlistViewModel.watchlistIds.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    var searchMovieDialog   by remember { mutableStateOf<MovieEntity?>(null) }
-    var searchMovieUpdated  by remember { mutableStateOf<MovieEntity?>(null) }
-    var searchMovieReady    by remember { mutableStateOf(false) }
-    var searchSeriesDialog   by remember { mutableStateOf<SeriesEntity?>(null) }
-    var searchSeriesUpdated  by remember { mutableStateOf<SeriesEntity?>(null) }
-    var searchSeriesEpisodes    by remember { mutableStateOf<List<EpisodeEntity>>(emptyList()) }
-    var searchSeriesSeasons     by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var searchSeriesLoading     by remember { mutableStateOf(false) }
-    var searchSeriesProgressMap by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
-    var searchMovieResumePos    by remember { mutableStateOf(0L) }
 
     data class ProgramDialogState(
         val channel: ChannelEntity,
@@ -105,37 +92,6 @@ fun SearchScreen(
         val nextProgram: ProgramEntity?
     )
     var programDialogState by remember { mutableStateOf<ProgramDialogState?>(null) }
-
-    LaunchedEffect(searchMovieDialog) {
-        val m = searchMovieDialog ?: run { searchMovieUpdated = null; searchMovieReady = false; searchMovieResumePos = 0L; return@LaunchedEffect }
-        searchMovieReady = false
-        searchMovieUpdated = null
-        searchMovieResumePos = watchlistViewModel.getMoviePosition(m.id)
-        val detailed = viewModel.loadMovieDetails(m)
-        if (detailed != null) searchMovieUpdated = detailed
-        searchMovieReady = true
-    }
-
-    LaunchedEffect(searchSeriesDialog) {
-        val s = searchSeriesDialog ?: run { searchSeriesUpdated = null; searchSeriesProgressMap = emptyMap(); return@LaunchedEffect }
-        searchSeriesLoading     = true
-        searchSeriesEpisodes    = emptyList()
-        searchSeriesSeasons     = emptyList()
-        searchSeriesUpdated     = null
-        searchSeriesProgressMap = watchlistViewModel.getEpisodeProgressMap(s.id)
-        val resolvedId = viewModel.resolveSeriesId(s.id)
-        val localEps = viewModel.getLocalEpisodes(resolvedId)
-        if (localEps.isNotEmpty()) {
-            searchSeriesEpisodes = localEps
-            searchSeriesSeasons  = viewModel.getLocalSeasons(resolvedId)
-        } else {
-            val (updated, fetchedEps) = viewModel.loadSeriesDetails(s)
-            searchSeriesEpisodes = fetchedEps
-            searchSeriesSeasons  = fetchedEps.map { it.seasonNum }.distinct().sorted()
-            if (updated != null) searchSeriesUpdated = updated
-        }
-        searchSeriesLoading = false
-    }
 
     val wrappedChannelClick: (String, String) -> Unit = { streamUrl, _ ->
         val ch = results.channels.find { it.streamUrl == streamUrl }
@@ -158,20 +114,20 @@ fun SearchScreen(
         }
     }
     val wrappedMovieClick: (MovieEntity) -> Unit = { movie ->
-        searchMovieDialog = movie
+        onNavigateToMovieDetail(movie)
     }
     val wrappedSeriesClick: (SeriesEntity) -> Unit = { series ->
-        searchSeriesDialog = series
+        onNavigateToSeriesDetail(series)
     }
     val handlePersonClick: (PersonResult) -> Unit = { person ->
         if (results.people.size == 1 && results.people.first().name == person.name) {
-            viewModel.selectPerson(person)
+            onNavigateToPeopleDetail(person)
         } else {
             viewModel.onQueryChange(person.name)
         }
     }
-    val handleCastMovieClick: (MovieEntity) -> Unit  = { searchMovieDialog = it }
-    val handleCastSeriesClick: (SeriesEntity) -> Unit = { searchSeriesDialog = it }
+    val handleCastMovieClick: (MovieEntity) -> Unit  = { onNavigateToMovieDetail(it) }
+    val handleCastSeriesClick: (SeriesEntity) -> Unit = { onNavigateToSeriesDetail(it) }
 
     val searchHint = when (selectedType) {
         "Live TV" -> "Search channels…"
@@ -339,66 +295,6 @@ fun SearchScreen(
             }
         }
 
-        if (searchMovieDialog != null && searchMovieReady) {
-            val movie = searchMovieDialog!!
-            val displayMovie = searchMovieUpdated ?: movie
-            val isMovieBookmarked = movie.id in watchlistIds
-            MovieDetailsDialog(
-                movie                   = displayMovie,
-                resumePosition          = searchMovieResumePos,
-                isBookmarked            = isMovieBookmarked,
-                onDismiss               = { searchMovieDialog = null },
-                onPlay                  = { startPos -> onMovieClick(displayMovie); searchMovieDialog = null },
-                onToggleWatchlist       = {
-                    watchlistViewModel.toggleWatchlist(
-                        WatchlistEntity(
-                            id        = movie.id,
-                            profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                            type      = WatchlistType.MOVIE,
-                            name      = movie.name,
-                            posterUrl = movie.posterUrl,
-                            streamUrl = movie.streamUrl
-                        ),
-                        isMovieBookmarked
-                    )
-                },
-            )
-        }
-
-        searchSeriesDialog?.let { series ->
-            val displaySeries = searchSeriesUpdated ?: series
-            val isSeriesBookmarked = series.id in watchlistIds
-            SeriesDetailsDialog(
-                series             = displaySeries,
-                episodes           = searchSeriesEpisodes,
-                seasons            = searchSeriesSeasons,
-                episodeProgressMap = searchSeriesProgressMap,
-                isLoading          = searchSeriesLoading,
-                isBookmarked       = isSeriesBookmarked,
-                onDismiss               = { searchSeriesDialog = null },
-                onToggleWatchlist       = {
-                    watchlistViewModel.toggleWatchlist(
-                        WatchlistEntity(
-                            id        = series.id,
-                            profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                            type      = WatchlistType.SERIES,
-                            name      = series.name,
-                            posterUrl = series.posterUrl,
-                            streamUrl = null
-                        ),
-                        isSeriesBookmarked
-                    )
-                },
-                onFetchCertification    = { viewModel.fetchSeriesCertification(displaySeries.id, displaySeries.name) },
-                onFetchOriginalLanguage = { viewModel.fetchSeriesOriginalLanguage(displaySeries.id, displaySeries.name) },
-                onFetchRtData           = { viewModel.fetchSeriesRtData(displaySeries.id, displaySeries.name) },
-                onFetchTrailerUrl       = { viewModel.fetchSeriesTrailerUrl(displaySeries.name) },
-                onPlayEpisode           = { streamUrl, _, _, _, seriesName, _, _, episodeName ->
-                    onChannelClick(streamUrl, "$seriesName — $episodeName")
-                    searchSeriesDialog = null
-                }
-            )
-        }
 
         programDialogState?.let { state ->
             val isChannelBookmarked = state.channel.id in watchlistIds
@@ -426,17 +322,10 @@ fun SearchScreen(
             )
         }
 
-        if (selectedPerson != null) {
-            PeopleDetailsDialog(
-                person    = selectedPerson!!,
-                detail    = personDetail,
-                isLoading = personDetailLoading,
-                onDismiss = { viewModel.selectPerson(null) },
-                onCreditClick = { movie, series ->
-                    if (movie != null) searchMovieDialog = movie
-                    else if (series != null) searchSeriesDialog = series
-                }
-            )
+        LaunchedEffect(selectedPerson) {
+            val person = selectedPerson ?: return@LaunchedEffect
+            onNavigateToPeopleDetail(person)
+            viewModel.selectPerson(null)
         }
 
         SnackbarHost(

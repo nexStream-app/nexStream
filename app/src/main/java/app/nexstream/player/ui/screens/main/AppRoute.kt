@@ -42,6 +42,7 @@ sealed interface AppRoute {
     data object MovieDetail   : AppRoute
     data object SeriesDetail  : AppRoute
     data object CatchUpDetail : AppRoute
+    data object PeopleDetail  : AppRoute
 }
 
 // ── Route grouping helpers ────────────────────────────────────────────────────
@@ -79,6 +80,7 @@ fun AppRoute.rootSection(): AppRoute = when (this) {
     AppRoute.MovieDetail                              -> AppRoute.Movies
     AppRoute.SeriesDetail                             -> AppRoute.Series
     AppRoute.CatchUpDetail                            -> AppRoute.CatchUp
+    AppRoute.PeopleDetail                             -> AppRoute.Search
 }
 
 /** True for routes that have a category panel. */

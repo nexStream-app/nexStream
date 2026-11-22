@@ -45,8 +45,6 @@ import app.nexstream.player.data.local.entity.WatchlistType
 import app.nexstream.player.data.profile.ProfileManager
 import app.nexstream.player.data.repository.PlaylistRepository
 import app.nexstream.player.ui.components.ContentActionDialog
-import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
-import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import coil.compose.AsyncImage
@@ -354,6 +352,8 @@ fun PicksScreen(
     watchlistIds:             Set<String> = emptySet(),
     onToggleWatchlist:        ((PickItem, Boolean) -> Unit)? = null,
     onPlayerLaunch:           ((url: String, movieId: String?, episodeId: String?, seriesId: String?, startPos: Long, title: String?, subtitle: String?, description: String?) -> Unit)? = null,
+    onNavigateToMovieDetail: (MovieEntity) -> Unit = {},
+    onNavigateToSeriesDetail: (SeriesEntity) -> Unit = {},
     viewModel: PicksViewModel = hiltViewModel(),
     watchlistViewModel: WatchlistViewModel = hiltViewModel()
 ) {
@@ -366,53 +366,44 @@ fun PicksScreen(
     val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
     var dialogPick by remember { mutableStateOf<PickItem?>(null) }
 
-    val entityWatchlistIds by watchlistViewModel.watchlistIds.collectAsState()
-    val context            = androidx.compose.ui.platform.LocalContext.current
-    var pickMovieEntity    by remember { mutableStateOf<MovieEntity?>(null) }
-    var pickMovieUpdated   by remember { mutableStateOf<MovieEntity?>(null) }
-    var pickMovieResumePos by remember { mutableStateOf(0L) }
-    var pickSeriesEntity   by remember { mutableStateOf<SeriesEntity?>(null) }
-    var pickSeriesUpdated  by remember { mutableStateOf<SeriesEntity?>(null) }
-    var pickSeriesEpisodes by remember { mutableStateOf<List<EpisodeEntity>>(emptyList()) }
-    var pickSeriesSeasons  by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var pickSeriesLoading  by remember { mutableStateOf(false) }
-    var pickSeriesProgressMap by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
-    var pickEntityNotFound by remember { mutableStateOf(false) }
-
     LaunchedEffect(dialogPick) {
-        val pick = dialogPick
-        pickMovieEntity    = null
-        pickMovieUpdated   = null
-        pickMovieResumePos = 0L
-        pickSeriesEntity   = null
-        pickSeriesUpdated  = null
-        pickSeriesEpisodes = emptyList()
-        pickSeriesSeasons  = emptyList()
-        pickSeriesProgressMap = emptyMap()
-        pickEntityNotFound = false
-        if (pick == null) return@LaunchedEffect
+        val pick = dialogPick ?: return@LaunchedEffect
+        dialogPick = null
         if (pick.mediaType == "movie") {
             val (base, detailed) = viewModel.resolvePickMovie(pick)
-            if (base != null) {
-                pickMovieEntity  = base
-                pickMovieResumePos = watchlistViewModel.getMoviePosition(base.id)
-                if (detailed != null) pickMovieUpdated = detailed
+            val movie = detailed ?: base
+            if (movie != null) {
+                onNavigateToMovieDetail(movie)
             } else {
-                pickEntityNotFound = true
+                // Stub for picks not in local library
+                onNavigateToMovieDetail(MovieEntity(
+                    id = "picks-${pick.tmdbId}", name = pick.title, streamUrl = "",
+                    posterUrl = pick.posterUrl, backdropUrl = pick.posterUrl,
+                    plot = pick.overview.ifBlank { null }, cast = null, director = null,
+                    genre = null, releaseDate = null, rating = null, duration = null,
+                    categoryId = null, categoryName = null, playlistId = "picks",
+                    isFavourite = false, lastPlayedPosition = 0L, lastPlayedTimestamp = 0L,
+                    certification = null, addedAt = 0L,
+                    rtCriticsScore = null, rtAudienceScore = null, rtConsensus = null,
+                    originalLanguage = null,
+                ))
             }
         } else {
-            pickSeriesLoading = true
-            val (base, updated, episodes) = viewModel.resolvePickSeries(pick)
-            if (base != null) {
-                pickSeriesEntity      = base
-                pickSeriesEpisodes    = episodes
-                pickSeriesSeasons     = episodes.map { it.seasonNum }.distinct().sorted()
-                pickSeriesProgressMap = watchlistViewModel.getEpisodeProgressMap(base.id)
-                if (updated != null) pickSeriesUpdated = updated
+            val (base, updated, _) = viewModel.resolvePickSeries(pick)
+            val series = updated ?: base
+            if (series != null) {
+                onNavigateToSeriesDetail(series)
             } else {
-                pickEntityNotFound = true
+                // Stub for picks not in local library
+                onNavigateToSeriesDetail(SeriesEntity(
+                    id = "picks-${pick.tmdbId}", seriesId = pick.tmdbId.toString(),
+                    name = pick.title, posterUrl = pick.posterUrl, backdropUrl = pick.posterUrl,
+                    plot = pick.overview.ifBlank { null }, cast = null, director = null,
+                    genre = null, releaseDate = null, rating = null,
+                    categoryId = null, categoryName = null, seasonCount = 0,
+                    playlistId = "picks",
+                ))
             }
-            pickSeriesLoading = false
         }
     }
 
@@ -502,146 +493,6 @@ fun PicksScreen(
         }
     }
 
-    dialogPick?.let { pick ->
-        when {
-            pickMovieEntity != null -> {
-                val displayMovie  = pickMovieUpdated ?: pickMovieEntity!!
-                val isBookmarked  = displayMovie.id in entityWatchlistIds
-                val activeProfile = watchlistViewModel.profileManager.activeProfile.value
-                MovieDetailsDialog(
-                    movie               = displayMovie,
-                    resumePosition      = pickMovieResumePos,
-                    isBookmarked        = isBookmarked,
-                    onDismiss           = { dialogPick = null },
-                    onPlay              = { startPos ->
-                        onPlayerLaunch?.invoke(displayMovie.streamUrl, displayMovie.id, null, null, startPos, displayMovie.name, null, null)
-                        dialogPick = null
-                    },
-                    onToggleWatchlist   = {
-                        watchlistViewModel.toggleWatchlist(
-                            WatchlistEntity(
-                                id        = displayMovie.id,
-                                profileId = activeProfile?.id ?: "default",
-                                type      = WatchlistType.MOVIE,
-                                name      = displayMovie.name,
-                                posterUrl = displayMovie.posterUrl,
-                                streamUrl = displayMovie.streamUrl
-                            ),
-                            isBookmarked
-                        )
-                    },
-                    onDownload              = {
-                        app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(context, displayMovie.streamUrl, displayMovie.name, displayMovie.posterUrl, activeProfile?.id ?: "default")
-                        dialogPick = null
-                    },
-                )
-            }
-            pickSeriesEntity != null -> {
-                val displaySeries = pickSeriesUpdated ?: pickSeriesEntity!!
-                val isBookmarked  = displaySeries.id in entityWatchlistIds
-                val activeProfile = watchlistViewModel.profileManager.activeProfile.value
-                SeriesDetailsDialog(
-                    series             = displaySeries,
-                    episodes           = pickSeriesEpisodes,
-                    seasons            = pickSeriesSeasons,
-                    episodeProgressMap = pickSeriesProgressMap,
-                    isLoading          = pickSeriesLoading,
-                    isBookmarked       = isBookmarked,
-                    maxAgeRating       = activeProfile?.maxAgeRating,
-                    allowNr            = activeProfile?.allowNr ?: true,
-                    onDismiss          = { dialogPick = null },
-                    onToggleWatchlist  = {
-                        watchlistViewModel.toggleWatchlist(
-                            WatchlistEntity(
-                                id        = displaySeries.id,
-                                profileId = activeProfile?.id ?: "default",
-                                type      = WatchlistType.SERIES,
-                                name      = displaySeries.name,
-                                posterUrl = displaySeries.posterUrl,
-                                streamUrl = null
-                            ),
-                            isBookmarked
-                        )
-                    },
-                    onDownloadEpisode   = { url, title ->
-                        app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(context, url, title, activeProfile?.id ?: "default")
-                    },
-                    onFetchCertification    = { viewModel.fetchSeriesCertification(displaySeries.id, displaySeries.name) },
-                    onFetchOriginalLanguage = { viewModel.fetchSeriesOriginalLanguage(displaySeries.id, displaySeries.name) },
-                    onFetchRtData           = { viewModel.fetchSeriesRtData(displaySeries.id, displaySeries.name) },
-                    onFetchTrailerUrl       = { viewModel.fetchSeriesTrailerUrl(displaySeries.name) },
-                    onPlayEpisode = { streamUrl, episodeId, startPos, seriesId, seriesName, seasonNum, episodeNum, episodeName ->
-                        onPlayerLaunch?.invoke(streamUrl, null, episodeId, seriesId, startPos, seriesName, "S${seasonNum}E${episodeNum} - $episodeName", null)
-                        dialogPick = null
-                    }
-                )
-            }
-            pickEntityNotFound -> {
-                val isBookmarked  = pick.tmdbId.toString() in watchlistIds
-                val activeProfile = watchlistViewModel.profileManager.activeProfile.value
-                if (pick.mediaType == "movie") {
-                    val stub = MovieEntity(
-                        id = "picks-${pick.tmdbId}", name = pick.title, streamUrl = "",
-                        posterUrl = pick.posterUrl, backdropUrl = pick.posterUrl,
-                        plot = pick.overview.ifBlank { null }, cast = null, director = null,
-                        genre = null, releaseDate = null, rating = null, duration = null,
-                        categoryId = null, categoryName = null, playlistId = "picks",
-                        isFavourite = false, lastPlayedPosition = 0L, lastPlayedTimestamp = 0L,
-                        certification = null, addedAt = 0L,
-                        rtCriticsScore = null, rtAudienceScore = null, rtConsensus = null,
-                        originalLanguage = null,
-                    )
-                    MovieDetailsDialog(
-                        movie             = stub,
-                        isBookmarked      = isBookmarked,
-                        onDismiss         = { dialogPick = null },
-                        onPlay            = { _ -> dialogPick = null; onPickSelected?.invoke(pick) },
-                        onToggleWatchlist = {
-                            watchlistViewModel.toggleWatchlist(
-                                WatchlistEntity(
-                                    id = pick.tmdbId.toString(),
-                                    profileId = activeProfile?.id ?: "default",
-                                    type = WatchlistType.MOVIE,
-                                    name = pick.title, posterUrl = pick.posterUrl, streamUrl = null
-                                ), isBookmarked
-                            )
-                        },
-                    )
-                } else {
-                    val stub = SeriesEntity(
-                        id = "picks-${pick.tmdbId}", seriesId = pick.tmdbId.toString(),
-                        name = pick.title, posterUrl = pick.posterUrl, backdropUrl = pick.posterUrl,
-                        plot = pick.overview.ifBlank { null }, cast = null, director = null,
-                        genre = null, releaseDate = null, rating = null,
-                        categoryId = null, categoryName = null, seasonCount = 0,
-                        playlistId = "picks",
-                    )
-                    SeriesDetailsDialog(
-                        series            = stub,
-                        episodes          = emptyList(),
-                        seasons           = emptyList(),
-                        episodeProgressMap = emptyMap(),
-                        isLoading         = false,
-                        isBookmarked      = isBookmarked,
-                        maxAgeRating      = activeProfile?.maxAgeRating,
-                        allowNr           = activeProfile?.allowNr ?: true,
-                        onDismiss         = { dialogPick = null },
-                        onToggleWatchlist = {
-                            watchlistViewModel.toggleWatchlist(
-                                WatchlistEntity(
-                                    id = pick.tmdbId.toString(),
-                                    profileId = activeProfile?.id ?: "default",
-                                    type = WatchlistType.SERIES,
-                                    name = pick.title, posterUrl = pick.posterUrl, streamUrl = null
-                                ), isBookmarked
-                            )
-                        },
-                        onPlayEpisode = { _, _, _, _, _, _, _, _ -> dialogPick = null; onPickSelected?.invoke(pick) },
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable

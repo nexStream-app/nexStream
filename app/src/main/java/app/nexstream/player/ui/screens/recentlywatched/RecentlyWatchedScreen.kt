@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
-import app.nexstream.player.data.local.entity.EpisodeEntity
 import app.nexstream.player.data.local.entity.MovieEntity
 import app.nexstream.player.data.local.entity.ProgramEntity
 import app.nexstream.player.data.local.entity.RecentlyWatchedEntity
@@ -40,8 +39,6 @@ import app.nexstream.player.data.local.entity.SeriesEntity
 import app.nexstream.player.data.local.entity.WatchlistEntity
 import app.nexstream.player.data.local.entity.WatchlistType
 import app.nexstream.player.ui.components.ContentActionDialog
-import app.nexstream.player.ui.screens.movies.MovieDetailsDialog
-import app.nexstream.player.ui.screens.series.SeriesDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.ChannelDetailsDialog
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
 import app.nexstream.player.ui.components.ContentCard
@@ -63,6 +60,8 @@ fun RecentlyWatchedScreen(
     onClearDismissed: () -> Unit = {},
     firstItemFocusRequester: FocusRequester? = null,
     onLaunchPlayer: (url: String, movieId: String?, episodeId: String?, seriesId: String?, startPos: Long, title: String?, subtitle: String?) -> Unit = { _, _, _, _, _, _, _ -> },
+    onNavigateToMovieDetail: (MovieEntity) -> Unit = {},
+    onNavigateToSeriesDetail: (SeriesEntity) -> Unit = {},
     viewModel: RecentlyWatchedViewModel = hiltViewModel(),
     watchlistViewModel: WatchlistViewModel = hiltViewModel()
 ) {
@@ -77,15 +76,6 @@ fun RecentlyWatchedScreen(
     val allWatchlistItems by watchlistViewModel.allItems.collectAsState()
     var dialogItem by remember { mutableStateOf<RecentlyWatchedEntity?>(null) }
 
-    var movieDialogEntity       by remember { mutableStateOf<MovieEntity?>(null) }
-    var movieDialogUpdated      by remember { mutableStateOf<MovieEntity?>(null) }
-    var movieResumePosition     by remember { mutableStateOf(0L) }
-    var seriesDialogEntity      by remember { mutableStateOf<SeriesEntity?>(null) }
-    var seriesDialogUpdated     by remember { mutableStateOf<SeriesEntity?>(null) }
-    var seriesDialogEpisodes    by remember { mutableStateOf<List<EpisodeEntity>>(emptyList()) }
-    var seriesDialogSeasons     by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var seriesDialogLoading     by remember { mutableStateOf(false) }
-    var seriesDialogProgressMap by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     var dialogLoadedForItem     by remember { mutableStateOf<String?>(null) }
     var channelDialogEntity     by remember { mutableStateOf<app.nexstream.player.data.local.entity.ChannelEntity?>(null) }
     var channelCurrentProgram   by remember { mutableStateOf<ProgramEntity?>(null) }
@@ -93,85 +83,57 @@ fun RecentlyWatchedScreen(
 
     LaunchedEffect(dialogItem) {
         val item = dialogItem
-        dialogLoadedForItem     = null
-        movieDialogEntity       = null
-        movieDialogUpdated      = null
-        movieResumePosition     = 0L
-        seriesDialogEntity      = null
-        seriesDialogUpdated     = null
-        seriesDialogEpisodes    = emptyList()
-        seriesDialogSeasons     = emptyList()
-        seriesDialogProgressMap = emptyMap()
-        channelDialogEntity     = null
+        dialogLoadedForItem = null
+        channelDialogEntity = null
         channelCurrentProgram   = null
         channelNextProgram      = null
         if (item == null) return@LaunchedEffect
-        try {
-            when (item.type) {
-                RecentlyWatchedType.MOVIE -> {
-                    val movieId = item.movieId ?: item.id
-                    var base = viewModel.getMovieById(movieId)
-                    // Fallback 1: exact stream URL match
-                    if (base == null) base = watchlistViewModel.getMovieByStreamUrl(item.streamUrl)
-                    // Fallback 2: Xtream VOD ID from stream URL path
-                    if (base == null) {
-                        val vodId = item.streamUrl
-                            .substringAfterLast('/')
-                            .substringBefore('.')
-                            .takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() } }
-                        if (vodId != null) base = watchlistViewModel.getMovieByXtreamStreamId(vodId)
-                    }
-                    // Fallback 3: title match
-                    if (base == null) base = watchlistViewModel.findMovieByName(item.name)
-                    movieDialogEntity = base
-                    if (base != null) {
-                        movieResumePosition = viewModel.getMoviePosition(base.id)
-                        // Cross-device: progress may be keyed by original device's movie ID
-                        if (movieResumePosition == 0L && !item.movieId.isNullOrEmpty() && item.movieId != base.id) {
-                            movieResumePosition = viewModel.getMoviePosition(item.movieId!!)
-                        }
-                        val detailed = viewModel.loadMovieDetails(base)
-                        if (detailed != null) movieDialogUpdated = detailed
-                    }
+        when (item.type) {
+            RecentlyWatchedType.MOVIE -> {
+                val movieId = item.movieId ?: item.id
+                var base = viewModel.getMovieById(movieId)
+                if (base == null) base = watchlistViewModel.getMovieByStreamUrl(item.streamUrl)
+                if (base == null) {
+                    val vodId = item.streamUrl.substringAfterLast('/').substringBefore('.')
+                        .takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() } }
+                    if (vodId != null) base = watchlistViewModel.getMovieByXtreamStreamId(vodId)
                 }
-                RecentlyWatchedType.EPISODE -> {
-                    val seriesId = item.seriesId ?: run { dialogLoadedForItem = item.id; return@LaunchedEffect }
-                    var s = viewModel.getSeriesById(seriesId)
-                    // Fallback: name match when playlist IDs differ across devices
-                    if (s == null) s = watchlistViewModel.getSeriesByName(item.name)
-                    seriesDialogEntity = s
-                    if (s != null) {
-                        seriesDialogProgressMap = viewModel.getEpisodeProgressMap(s.id)
-                        seriesDialogLoading = true
-                        val localEps = viewModel.getLocalEpisodes(s.id)
-                        if (localEps.isNotEmpty()) {
-                            seriesDialogEpisodes = localEps
-                            seriesDialogSeasons  = viewModel.getLocalSeasons(s.id)
-                        } else {
-                            val (updated, fetchedEps) = viewModel.loadSeriesDetails(s)
-                            seriesDialogEpisodes = fetchedEps
-                            seriesDialogSeasons  = fetchedEps.map { it.seasonNum }.distinct().sorted()
-                            if (updated != null) seriesDialogUpdated = updated
-                        }
-                        seriesDialogLoading = false
-                    }
-                }
-                RecentlyWatchedType.CHANNEL -> {
-                    var ch = viewModel.getChannelById(item.id)
-                    // Fallback 1: exact stream URL match
-                    if (ch == null) ch = watchlistViewModel.getChannelByStreamUrl(item.streamUrl)
-                    // Fallback 2: name match
-                    if (ch == null) ch = watchlistViewModel.getChannelByName(item.name)
-                    channelDialogEntity = ch
-                    if (ch != null) {
-                        val epgId = ch.epgChannelId ?: ch.id
-                        channelCurrentProgram = viewModel.getCurrentProgram(epgId)
-                        channelNextProgram    = viewModel.getNextProgram(epgId)
-                    }
+                if (base == null) base = watchlistViewModel.findMovieByName(item.name)
+                if (base != null) {
+                    val detailed = viewModel.loadMovieDetails(base)
+                    dialogItem = null
+                    onNavigateToMovieDetail(detailed ?: base)
+                } else {
+                    dialogLoadedForItem = item.id // show ContentActionDialog
                 }
             }
-        } finally {
-            dialogLoadedForItem = item.id
+            RecentlyWatchedType.EPISODE -> {
+                val seriesId = item.seriesId
+                if (seriesId != null) {
+                    var s = viewModel.getSeriesById(seriesId)
+                    if (s == null) s = watchlistViewModel.getSeriesByName(item.name)
+                    if (s != null) {
+                        dialogItem = null
+                        onNavigateToSeriesDetail(s)
+                    } else {
+                        dialogLoadedForItem = item.id // show ContentActionDialog
+                    }
+                } else {
+                    dialogLoadedForItem = item.id
+                }
+            }
+            RecentlyWatchedType.CHANNEL -> {
+                var ch = viewModel.getChannelById(item.id)
+                if (ch == null) ch = watchlistViewModel.getChannelByStreamUrl(item.streamUrl)
+                if (ch == null) ch = watchlistViewModel.getChannelByName(item.name)
+                channelDialogEntity = ch
+                if (ch != null) {
+                    val epgId = ch.epgChannelId ?: ch.id
+                    channelCurrentProgram = viewModel.getCurrentProgram(epgId)
+                    channelNextProgram    = viewModel.getNextProgram(epgId)
+                }
+                dialogLoadedForItem = item.id
+            }
         }
     }
 
@@ -374,80 +336,7 @@ fun RecentlyWatchedScreen(
 
     val selectedRecent = dialogItem
     if (selectedRecent != null && dialogLoadedForItem == selectedRecent.id) {
-        val movie  = movieDialogEntity
-        val series = seriesDialogEntity
-
         when {
-            selectedRecent.type == RecentlyWatchedType.MOVIE && movie != null -> {
-                val displayMovie = movieDialogUpdated ?: movie
-                val isMovieBookmarked = displayMovie.id in watchlistIds ||
-                    (!displayMovie.streamUrl.isNullOrEmpty() && allWatchlistItems.any {
-                        it.type == WatchlistType.MOVIE && it.streamUrl == displayMovie.streamUrl
-                    })
-                MovieDetailsDialog(
-                    movie          = displayMovie,
-                    resumePosition = movieResumePosition,
-                    isBookmarked   = isMovieBookmarked,
-                    onDismiss      = { movieDialogEntity = null; movieDialogUpdated = null; dialogItem = null },
-                    onPlay         = { startPos ->
-                        onLaunchPlayer(displayMovie.streamUrl, displayMovie.id, null, null, startPos, displayMovie.name, null)
-                        movieDialogEntity = null; movieDialogUpdated = null; dialogItem = null
-                    },
-                    onToggleWatchlist = {
-                        watchlistViewModel.toggleWatchlist(
-                            WatchlistEntity(
-                                id        = displayMovie.id,
-                                profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                type      = WatchlistType.MOVIE,
-                                name      = displayMovie.name,
-                                posterUrl = displayMovie.posterUrl,
-                                streamUrl = displayMovie.streamUrl
-                            ),
-                            isMovieBookmarked
-                        )
-                    },
-                )
-            }
-            selectedRecent.type == RecentlyWatchedType.EPISODE && series != null -> {
-                val displaySeries = seriesDialogUpdated ?: series
-                val isSeriesBookmarked = displaySeries.id in watchlistIds ||
-                    allWatchlistItems.any { it.type == WatchlistType.SERIES && it.name == displaySeries.name }
-                val recentProfileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default"
-                SeriesDetailsDialog(
-                    series             = displaySeries,
-                    episodes           = seriesDialogEpisodes,
-                    seasons            = seriesDialogSeasons,
-                    episodeProgressMap = seriesDialogProgressMap,
-                    isLoading          = seriesDialogLoading,
-                    isBookmarked       = isSeriesBookmarked,
-                    onDownloadEpisode  = { url, title ->
-                        app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(context, url, title, recentProfileId)
-                    },
-                    onDismiss          = { seriesDialogEntity = null; seriesDialogUpdated = null; dialogItem = null },
-                    onToggleWatchlist  = {
-                        watchlistViewModel.toggleWatchlist(
-                            WatchlistEntity(
-                                id        = displaySeries.id,
-                                profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                type      = WatchlistType.SERIES,
-                                name      = displaySeries.name,
-                                posterUrl = displaySeries.posterUrl,
-                                streamUrl = null
-                            ),
-                            isSeriesBookmarked
-                        )
-                    },
-                    onFetchCertification    = { viewModel.fetchSeriesCertification(displaySeries.id, displaySeries.name) },
-                    onFetchOriginalLanguage = { viewModel.fetchSeriesOriginalLanguage(displaySeries.id, displaySeries.name) },
-                    onFetchRtData           = { viewModel.fetchSeriesRtData(displaySeries.id, displaySeries.name) },
-                    onFetchTrailerUrl       = { viewModel.fetchSeriesTrailerUrl(displaySeries.name) },
-                    onRemoveFromRecent      = { viewModel.delete(selectedRecent.id); seriesDialogEntity = null; seriesDialogUpdated = null; dialogItem = null },
-                    onPlayEpisode = { streamUrl, episodeId, startPos, seriesId, seriesName, seasonNum, episodeNum, episodeName ->
-                        onLaunchPlayer(streamUrl, null, episodeId, seriesId, startPos, seriesName, "S${seasonNum}E${episodeNum} - $episodeName")
-                        seriesDialogEntity = null; seriesDialogUpdated = null; dialogItem = null
-                    }
-                )
-            }
             selectedRecent.type == RecentlyWatchedType.CHANNEL && channelDialogEntity != null -> {
                 val ch = channelDialogEntity!!
                 val isChannelBookmarked = ch.id in watchlistIds

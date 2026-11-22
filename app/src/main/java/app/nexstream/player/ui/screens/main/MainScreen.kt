@@ -134,6 +134,7 @@ fun MainScreen(
     homePageViewModel: HomePageViewModel = hiltViewModel(),
     musicViewModel: MusicViewModel = hiltViewModel(),
     deviceViewModel: DeviceViewModel = hiltViewModel(),
+    searchViewModel: app.nexstream.player.ui.screens.search.SearchViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val repository = viewModel.repository
@@ -258,6 +259,35 @@ fun MainScreen(
     val watchlistIds   by watchlistViewModel.watchlistIds.collectAsState()
     val activeProfile  by watchlistViewModel.profileManager.activeProfile.collectAsState()
     val allProfiles    by watchlistViewModel.profileManager.profiles.collectAsState()
+
+    // ── Detail screen state ────────────────────────────────────────────────────
+    var selectedMovieForDetail  by remember { mutableStateOf<MovieEntity?>(null) }
+    var selectedSeriesForDetail by remember { mutableStateOf<app.nexstream.player.data.local.entity.SeriesEntity?>(null) }
+    var selectedPersonForDetail by remember { mutableStateOf<app.nexstream.player.ui.screens.search.PersonResult?>(null) }
+    var selectedPersonDetail    by remember { mutableStateOf<app.nexstream.player.ui.screens.search.PersonDetail?>(null) }
+    var isLoadingPersonDetail   by remember { mutableStateOf(false) }
+
+    // Load person detail whenever we navigate to PeopleDetail
+    LaunchedEffect(selectedPersonForDetail) {
+        val person = selectedPersonForDetail
+        if (person == null) {
+            selectedPersonDetail = null
+            isLoadingPersonDetail = false
+            searchViewModel.selectPerson(null)
+            return@LaunchedEffect
+        }
+        selectedPersonDetail = null
+        searchViewModel.selectPerson(person)
+    }
+    // Mirror searchViewModel person detail state into local state for PeopleDetailScreen
+    val searchPersonDetail by searchViewModel.personDetail.collectAsState()
+    val searchPersonDetailLoading by searchViewModel.personDetailLoading.collectAsState()
+    LaunchedEffect(searchPersonDetail, searchPersonDetailLoading) {
+        if (selectedPersonForDetail != null) {
+            selectedPersonDetail = searchPersonDetail
+            isLoadingPersonDetail = searchPersonDetailLoading
+        }
+    }
 
     // Channel prev/next navigation (live TV only)
     val isLiveChannelPlaying = currentMovieId == null && currentEpisodeId == null && showPlayer
@@ -884,6 +914,17 @@ fun MainScreen(
                 onEpgOnBack                 = epgOnBack,
                 sportsEditTick              = sportsEditTick,
                 incrSportsEditTick          = { sportsEditTick++ },
+                // Detail screen state
+                selectedMovieForDetail      = selectedMovieForDetail,
+                selectedSeriesForDetail     = selectedSeriesForDetail,
+                selectedPersonForDetail     = selectedPersonForDetail,
+                selectedPersonDetail        = selectedPersonDetail,
+                isLoadingPersonDetail       = isLoadingPersonDetail,
+                onNavigateToMovieDetail     = { movie -> selectedMovieForDetail = movie; currentRoute = AppRoute.MovieDetail },
+                onNavigateToSeriesDetail    = { series -> selectedSeriesForDetail = series; currentRoute = AppRoute.SeriesDetail },
+                onNavigateToPeopleDetail    = { person -> selectedPersonForDetail = person; currentRoute = AppRoute.PeopleDetail },
+                seriesViewModel             = seriesViewModel,
+                movieViewModel              = movieViewModel,
             )
 
         if (scrimAlpha > 0f) {
@@ -1093,6 +1134,17 @@ private fun ClassicMainLayout(
     onEpgOnBack: () -> Unit,
     sportsEditTick: Int = 0,
     incrSportsEditTick: () -> Unit = {},
+    // Detail screen state
+    selectedMovieForDetail: MovieEntity?,
+    selectedSeriesForDetail: app.nexstream.player.data.local.entity.SeriesEntity?,
+    selectedPersonForDetail: app.nexstream.player.ui.screens.search.PersonResult?,
+    selectedPersonDetail: app.nexstream.player.ui.screens.search.PersonDetail?,
+    isLoadingPersonDetail: Boolean,
+    onNavigateToMovieDetail: (MovieEntity) -> Unit,
+    onNavigateToSeriesDetail: (app.nexstream.player.data.local.entity.SeriesEntity) -> Unit,
+    onNavigateToPeopleDetail: (app.nexstream.player.ui.screens.search.PersonResult) -> Unit,
+    seriesViewModel: app.nexstream.player.ui.screens.series.SeriesViewModel,
+    movieViewModel: app.nexstream.player.ui.screens.movies.MoviesViewModel,
 ) {
     // Compose complex Sidebar callbacks from setters
     val onPanelExpandedChange: (Boolean, AppRoute?) -> Unit = { expanded, route ->
@@ -1379,6 +1431,17 @@ private fun ClassicMainLayout(
             isRefreshingSports     = homePageViewModel.isLoadingSports.collectAsState().value,
             sportsEditTick         = sportsEditTick,
             onGuideCategoryChange  = setSelectedGuideCategory,
+            setCurrentRoute        = setCurrentRoute,
+            selectedMovieForDetail  = selectedMovieForDetail,
+            selectedSeriesForDetail = selectedSeriesForDetail,
+            selectedPersonForDetail = selectedPersonForDetail,
+            selectedPersonDetail    = selectedPersonDetail,
+            isLoadingPersonDetail   = isLoadingPersonDetail,
+            onNavigateToMovieDetail  = onNavigateToMovieDetail,
+            onNavigateToSeriesDetail = onNavigateToSeriesDetail,
+            onNavigateToPeopleDetail = onNavigateToPeopleDetail,
+            seriesViewModel         = seriesViewModel,
+            movieViewModel          = movieViewModel,
         )
     }
 }
@@ -1558,6 +1621,18 @@ private fun MainContentArea(
     sportsEditTick: Int = 0,
     onGuideCategoryChange: (String?) -> Unit = {},
     onEpgHeroUrlChange: (String?) -> Unit = {},
+    setCurrentRoute: (AppRoute) -> Unit = {},
+    // Detail screen state
+    selectedMovieForDetail: MovieEntity?,
+    selectedSeriesForDetail: app.nexstream.player.data.local.entity.SeriesEntity?,
+    selectedPersonForDetail: app.nexstream.player.ui.screens.search.PersonResult?,
+    selectedPersonDetail: app.nexstream.player.ui.screens.search.PersonDetail?,
+    isLoadingPersonDetail: Boolean,
+    onNavigateToMovieDetail: (MovieEntity) -> Unit,
+    onNavigateToSeriesDetail: (app.nexstream.player.data.local.entity.SeriesEntity) -> Unit,
+    onNavigateToPeopleDetail: (app.nexstream.player.ui.screens.search.PersonResult) -> Unit,
+    seriesViewModel: app.nexstream.player.ui.screens.series.SeriesViewModel,
+    movieViewModel: app.nexstream.player.ui.screens.movies.MoviesViewModel,
 ) {
     var showMultiScreen by remember { mutableStateOf(false) }
 
@@ -1628,6 +1703,7 @@ private fun MainContentArea(
                             }}
                         }
                     },
+                    onNavigateToMovieDetail = onNavigateToMovieDetail,
                     onBack                  = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() },
                     onNavigateToAddPlaylist = onNavigateToAddPlaylist,
                     onRequestSidebarFocus   = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() },
@@ -1661,6 +1737,7 @@ private fun MainContentArea(
                             }
                         }
                     },
+                    onNavigateToSeriesDetail = onNavigateToSeriesDetail,
                     onBack                  = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() },
                     onRequestSidebarFocus   = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() },
                     onNavigateToAddPlaylist = onNavigateToAddPlaylist,
@@ -1697,7 +1774,10 @@ private fun MainContentArea(
                 onSeriesClick           = { s -> onGoToSeries(s.name) },
                 onGoToMovie             = onGoToMovie,
                 onGoToEpgForChannel     = onGoToEpgForChannel,
-                onRequestSidebarFocus   = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() }
+                onRequestSidebarFocus        = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() },
+                onNavigateToMovieDetail      = onNavigateToMovieDetail,
+                onNavigateToSeriesDetail     = onNavigateToSeriesDetail,
+                onNavigateToPeopleDetail     = onNavigateToPeopleDetail
             )
 
             AppRoute.MyList -> when (selectedMyListType) {
@@ -1735,7 +1815,9 @@ private fun MainContentArea(
                     val cleanPath = filePath.removePrefix("file://").removePrefix("file:")
                     val fileUri = android.net.Uri.fromFile(java.io.File(cleanPath)).toString()
                     onPlayerLaunch(fileUri, null, null, null, 0L, title, null, null)
-                }
+                },
+                onNavigateToMovieDetail  = onNavigateToMovieDetail,
+                onNavigateToSeriesDetail = onNavigateToSeriesDetail,
             )}
 
             AppRoute.Reminders -> RemindersScreen(firstItemFocusRequester = contentFR)
@@ -1772,7 +1854,9 @@ private fun MainContentArea(
                 onGoToEpgForChannel = onGoToEpgForChannel,
                 onLaunchPlayer  = { url, movieId, episodeId, seriesId, startPos, title, subtitle ->
                     onPlayerLaunch(url, movieId, episodeId, seriesId, startPos, title, subtitle, null)
-                }
+                },
+                onNavigateToMovieDetail  = onNavigateToMovieDetail,
+                onNavigateToSeriesDetail = onNavigateToSeriesDetail,
             )
 
             AppRoute.Settings,
@@ -1842,7 +1926,9 @@ private fun MainContentArea(
                 watchlistIds            = watchlistIds,
                 onToggleWatchlist       = onTogglePicksWatchlist,
                 onPlayerLaunch          = onPlayerLaunch,
-                viewModel               = picksViewModel
+                viewModel               = picksViewModel,
+                onNavigateToMovieDetail  = onNavigateToMovieDetail,
+                onNavigateToSeriesDetail = onNavigateToSeriesDetail,
             )
             AppRoute.Home -> {
                 app.nexstream.player.ui.screens.home.ClassicHomeScreen(
@@ -1877,6 +1963,129 @@ private fun MainContentArea(
                 isContentFocused        = zone == Zone.CONTENT,
                 onPlayerLaunch          = onPlayerLaunch,
             )
+            AppRoute.MovieDetail -> selectedMovieForDetail?.let { movie ->
+                val isBookmarked = movie.id in watchlistIds
+                val resumePosition by produceState(0L, movie.id, activeProfileId) {
+                    value = movieViewModel.progressRepository.getMoviePosition(activeProfileId, movie.id)
+                }
+                val playlists2 by movieViewModel.playlists.collectAsState()
+                app.nexstream.player.ui.screens.movies.MovieDetailScreen(
+                    movie          = movie,
+                    isBookmarked   = isBookmarked,
+                    resumePosition = resumePosition,
+                    playlistName   = playlists2.find { it.id == movie.playlistId }?.let { p ->
+                        val label = when (p.type) { "XTREAM" -> "Xtream Codes"; "JELLYFIN" -> "Jellyfin"; else -> p.type }
+                        "$label · ${p.name}"
+                    },
+                    onBack = { setCurrentRoute(AppRoute.Movies) },
+                    onPlay = { startPosition ->
+                        val m = movie
+                        setCurrentRoute(AppRoute.Movies)
+                        onPlayerLaunch(m.streamUrl, m.id, null, null, startPosition, m.name, null, null)
+                        scope.launch {
+                            repository.recordRecentlyWatchedMovie(m)
+                            onNowPlayingDescriptionChange(m.plot)
+                        }
+                    },
+                    onToggleWatchlist = {
+                        watchlistViewModel.toggleWatchlist(
+                            app.nexstream.player.data.local.entity.WatchlistEntity(
+                                id        = movie.id,
+                                profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
+                                type      = app.nexstream.player.data.local.entity.WatchlistType.MOVIE,
+                                name      = movie.name,
+                                posterUrl = movie.posterUrl,
+                                streamUrl = movie.streamUrl
+                            ),
+                            isBookmarked
+                        )
+                    },
+                    onDownload = {
+                        app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(
+                            context   = context,
+                            streamUrl = movie.streamUrl,
+                            title     = movie.name,
+                            posterUrl = movie.posterUrl
+                        )
+                        setCurrentRoute(AppRoute.Movies)
+                    },
+                )
+            }
+
+            AppRoute.SeriesDetail -> selectedSeriesForDetail?.let { series ->
+                val isBookmarked = series.id in watchlistIds
+                val loadedEpisodes by remember(series.id) {
+                    seriesViewModel.repository.getEpisodesForSeries(series.id)
+                }.collectAsState(initial = emptyList())
+                val loadedSeasons by remember(loadedEpisodes) {
+                    derivedStateOf { loadedEpisodes.map { it.seasonNum }.distinct().sorted() }
+                }
+                val episodeProgressMap by remember(series.id, activeProfileId) {
+                    seriesViewModel.progressRepository.getEpisodeProgressForSeries(activeProfileId, series.id)
+                }.collectAsState(initial = emptyMap())
+                val playlists2 by seriesViewModel.playlists.collectAsState()
+                app.nexstream.player.ui.screens.series.SeriesDetailScreen(
+                    series             = series,
+                    episodes           = loadedEpisodes,
+                    seasons            = loadedSeasons,
+                    episodeProgressMap = episodeProgressMap,
+                    isLoading          = false,
+                    isBookmarked       = isBookmarked,
+                    maxAgeRating       = watchlistViewModel.profileManager.activeProfile.value?.maxAgeRating,
+                    allowNr            = watchlistViewModel.profileManager.activeProfile.value?.allowNr ?: true,
+                    playlistName       = playlists2.find { it.id == series.playlistId }?.let { p ->
+                        val label = when (p.type) { "XTREAM" -> "Xtream Codes"; "JELLYFIN" -> "Jellyfin"; else -> p.type }
+                        "$label · ${p.name}"
+                    },
+                    onDownloadEpisode  = onDownloadEpisode,
+                    onFetchCertification    = { seriesViewModel.fetchCertificationIfMissing(series.id, series.name) },
+                    onFetchOriginalLanguage = { seriesViewModel.fetchOriginalLanguageIfMissing(series.id, series.name) },
+                    onFetchRtData           = { seriesViewModel.fetchRtDataIfMissing(series.id, series.name) },
+                    onFetchTrailerUrl       = { seriesViewModel.fetchTrailerUrl(series.name) },
+                    onMarkEpisodeWatched    = { episodeId, seriesId, durationMs -> seriesViewModel.markEpisodeWatched(episodeId, seriesId, durationMs) },
+                    onMarkEpisodeUnwatched  = { episodeId -> seriesViewModel.markEpisodeUnwatched(episodeId) },
+                    onToggleWatchlist = {
+                        watchlistViewModel.toggleWatchlist(
+                            app.nexstream.player.data.local.entity.WatchlistEntity(
+                                id        = series.id,
+                                profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
+                                type      = app.nexstream.player.data.local.entity.WatchlistType.SERIES,
+                                name      = series.name,
+                                posterUrl = series.posterUrl,
+                                streamUrl = null
+                            ),
+                            isBookmarked
+                        )
+                    },
+                    onBack = { setCurrentRoute(AppRoute.Series) },
+                    onPlayEpisode = { streamUrl, episodeId, startPosition, seriesId, seriesName, seasonNum, episodeNum, episodeName ->
+                        setCurrentRoute(AppRoute.Series)
+                        onPlayerLaunch(streamUrl, null, episodeId, seriesId, startPosition, seriesName, "S${seasonNum}E${episodeNum} - $episodeName", null)
+                        scope.launch {
+                            val seriesObj = repository.getSeriesById(seriesId)
+                            val episode   = repository.getEpisodeById(episodeId)
+                            if (seriesObj != null && episode != null) {
+                                repository.recordRecentlyWatchedEpisode(seriesObj, episode)
+                                onNowPlayingDescriptionChange(episode.plot ?: seriesObj.plot)
+                            }
+                        }
+                    }
+                )
+            }
+
+            AppRoute.PeopleDetail -> selectedPersonForDetail?.let { person ->
+                app.nexstream.player.ui.screens.search.PeopleDetailScreen(
+                    person    = person,
+                    detail    = selectedPersonDetail,
+                    isLoading = isLoadingPersonDetail,
+                    onBack    = { setCurrentRoute(AppRoute.Search) },
+                    onCreditClick = { movie, series ->
+                        if (movie != null) onNavigateToMovieDetail(movie)
+                        else if (series != null) onNavigateToSeriesDetail(series)
+                    }
+                )
+            }
+
             // EPG (Guide) is always rendered by the alpha-trick block above the when()
             AppRoute.Guide -> Unit
             AppRoute.LiveTV -> Unit

@@ -117,6 +117,7 @@ fun SeriesScreen(
     onKeyboardDismissed: (() -> Unit)? = null,
     onKeyboardDismissedEmpty: (() -> Unit)? = null,
     onCategorySelect: (String?) -> Unit = {},
+    onNavigateToSeriesDetail: (SeriesEntity) -> Unit = {},
     viewModel: SeriesViewModel = hiltViewModel(),
     watchlistViewModel: WatchlistViewModel = hiltViewModel()
 ) {
@@ -674,49 +675,10 @@ fun SeriesScreen(
     }
 
     LaunchedEffect(selectedSeries) {
-        onDialogOpen(selectedSeries != null)
-        if (selectedSeries != null) lastSeriesForDialog = selectedSeries
-    }
-
-    // Reopen dialog when player closes (restoreTick increments)
-    LaunchedEffect(restoreTick) {
-        if (restoreTick > 0 && lastSeriesForDialog != null && selectedSeries == null) {
-            selectedSeries = lastSeriesForDialog
-            selectedSeriesId = lastSeriesForDialog?.id
-        }
-    }
-
-    selectedSeries?.let { series ->
-        val isDialogBookmarked = series.id in watchlistIds
-        SeriesDetailsDialog(series = series, episodes = loadedEpisodes, seasons = loadedSeasons,
-            episodeProgressMap = episodeProgressMap,
-            isLoading = isLoadingDetails, isBookmarked = isDialogBookmarked,
-            initialFocusEpisodeId = lastPlayedEpisodeId,
-            maxAgeRating = activeProfile?.maxAgeRating,
-            allowNr = activeProfile?.allowNr ?: true,
-            playlistName = playlists.find { it.id == series.playlistId }?.let { p ->
-                val label = when (p.type) { "XTREAM" -> "Xtream Codes"; "JELLYFIN" -> "Jellyfin"; else -> p.type }
-                "$label · ${p.name}"
-            },
-            onDownloadEpisode = onDownloadEpisode,
-            onFetchCertification = { viewModel.fetchCertificationIfMissing(series.id, series.name) },
-            onFetchOriginalLanguage = { viewModel.fetchOriginalLanguageIfMissing(series.id, series.name) },
-            onFetchRtData = { viewModel.fetchRtDataIfMissing(series.id, series.name) },
-            onFetchTrailerUrl = { viewModel.fetchTrailerUrl(series.name) },
-            onMarkEpisodeWatched   = { episodeId, seriesId, durationMs -> viewModel.markEpisodeWatched(episodeId, seriesId, durationMs) },
-            onMarkEpisodeUnwatched = { episodeId -> viewModel.markEpisodeUnwatched(episodeId) },
-            onToggleWatchlist = {
-                watchlistViewModel.toggleWatchlist(WatchlistEntity(id = series.id,
-                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                    type = WatchlistType.SERIES, name = series.name, posterUrl = series.posterUrl, streamUrl = null), isDialogBookmarked)
-            },
-            onDismiss = { selectedSeries = null; selectedSeriesId = null },
-            onPlayEpisode = { streamUrl, episodeId, startPosition, seriesId, seriesName, seasonNum, episodeNum, episodeName ->
-                lastPlayedEpisodeId = episodeId
-                selectedSeries = null // Close dialog while player is open
-                onPlayEpisode(streamUrl, episodeId, startPosition, seriesId, seriesName, seasonNum, episodeNum, episodeName)
-            }
-        )
+        val series = selectedSeries ?: return@LaunchedEffect
+        onNavigateToSeriesDetail(series)
+        selectedSeries = null
+        selectedSeriesId = null
     }
 }
 

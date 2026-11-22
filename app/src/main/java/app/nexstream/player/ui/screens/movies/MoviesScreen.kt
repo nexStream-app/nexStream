@@ -23,7 +23,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.produceState
 import app.nexstream.player.ui.components.PosterItem
 import app.nexstream.player.ui.components.PosterGridView
 import app.nexstream.player.ui.components.PosterGridCallbacks
@@ -130,6 +129,7 @@ fun MoviesScreen(
     onKeyboardDismissed: (() -> Unit)? = null,
     onKeyboardDismissedEmpty: (() -> Unit)? = null,
     onCategorySelect: (String?) -> Unit = {},
+    onNavigateToMovieDetail: (MovieEntity) -> Unit = {},
     viewModel: MoviesViewModel = hiltViewModel(),
     watchlistViewModel: WatchlistViewModel = hiltViewModel()
 ) {
@@ -669,42 +669,12 @@ fun MoviesScreen(
         }
     }
 
-    LaunchedEffect(movieWithDetails) { onDialogOpen(movieWithDetails != null) }
-
-    movieWithDetails?.takeIf { !isLoadingDetails }?.let { movie ->
-        val isBookmarked = movie.id in watchlistIds
-        val resumePositionState by produceState<Long?>(null, movie.id, profileId) {
-            value = viewModel.progressRepository.getMoviePosition(profileId, movie.id)
+    LaunchedEffect(movieWithDetails) {
+        val movie = movieWithDetails ?: run { isLoadingDetails = false; return@LaunchedEffect }
+        if (!isLoadingDetails) {
+            onNavigateToMovieDetail(movie)
+            movieWithDetails = null
         }
-        // Wait until position is known before showing dialog - prevents button flicker
-        if (resumePositionState == null) return@let
-        val resumePosition = resumePositionState!!
-        MovieDetailsDialog(
-            movie               = movie,
-            isBookmarked        = isBookmarked,
-            resumePosition      = resumePosition,
-            playlistName        = playlists.find { it.id == movie.playlistId }?.let { p ->
-                val label = when (p.type) { "XTREAM" -> "Xtream Codes"; "JELLYFIN" -> "Jellyfin"; else -> p.type }
-                "$label · ${p.name}"
-            },
-            onDismiss           = { movieWithDetails = null; isLoadingDetails = false },
-            onToggleWatchlist   = {
-                watchlistViewModel.toggleWatchlist(WatchlistEntity(id = movie.id,
-                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                    type = WatchlistType.MOVIE, name = movie.name, posterUrl = movie.posterUrl, streamUrl = movie.streamUrl), isBookmarked)
-            },
-            onDownload          = {
-                app.nexstream.player.downloads.NexStreamDownloadManager.startDownload(
-                    context = context,
-                    streamUrl = movie.streamUrl,
-                    title = movie.name,
-                    posterUrl = movie.posterUrl
-                )
-                movieWithDetails = null
-                isLoadingDetails = false
-            },
-            onPlay              = { startPosition -> movieWithDetails = null; isLoadingDetails = false; onMovieClick(movie.streamUrl, movie.id, startPosition, movie.name) },
-        )
     }
 }
 
