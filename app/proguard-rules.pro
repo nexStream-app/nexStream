@@ -122,8 +122,7 @@
 -dontwarn app.nexstream.player.recording.**
 -dontwarn app.nexstream.player.service.**
 -dontwarn app.nexstream.player.R$font
--dontwarn app.nexstream.player.subtitle.SubtitleManager
--dontwarn app.nexstream.player.subtitle.SubtitlePreferences
+-keep class app.nexstream.player.subtitle.** { *; }
 -dontwarn com.google.android.gms.base.R$color
 -dontwarn com.google.android.gms.base.R$drawable
 -dontwarn com.google.android.gms.base.R$string
