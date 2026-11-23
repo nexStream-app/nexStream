@@ -22,6 +22,7 @@ import coil.request.ImageRequest
 fun ContentHeroPanel(
     name: String?,
     posterUrl: String?,
+    backdropUrl: String? = null,
     year: String? = null,
     duration: String? = null,
     genre: String? = null,
@@ -34,9 +35,22 @@ fun ContentHeroPanel(
     modifier: Modifier = Modifier
 ) {
     val bgColor = Color(0xFF090910)
+    val hasBackdrop = !backdropUrl.isNullOrBlank()
     Box(modifier = modifier.background(bgColor)) {
-        // Right-side poster image
-        if (!posterUrl.isNullOrBlank()) {
+        if (hasBackdrop) {
+            // Wide backdrop fills the full panel (matches the detail screen look)
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(backdropUrl)
+                    .crossfade(false)
+                    .build(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterEnd
+            )
+        } else if (!posterUrl.isNullOrBlank()) {
+            // Fallback: portrait poster pinned to right edge
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(posterUrl)
@@ -52,15 +66,16 @@ fun ContentHeroPanel(
                 alignment = Alignment.TopCenter
             )
         }
-        // Gradient: fades image into dark background from left
+        // Gradient: left side stays dark for text readability, right fades to transparent
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
                         0.0f to bgColor,
-                        0.45f to bgColor,
-                        0.72f to bgColor.copy(alpha = 0f)
+                        0.42f to bgColor,
+                        if (hasBackdrop) 0.78f to bgColor.copy(alpha = 0f)
+                        else             0.72f to bgColor.copy(alpha = 0f)
                     )
                 )
         )

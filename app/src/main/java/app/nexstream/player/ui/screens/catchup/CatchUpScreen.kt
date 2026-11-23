@@ -551,6 +551,10 @@ fun CatchUpScreen(
                             alwaysOnLeftEdge = true
                             callbacks = object : app.nexstream.player.ui.components.PosterGridCallbacks {
                                 override fun onItemClick(item: app.nexstream.player.ui.components.PosterItem, index: Int) {
+                                    if (index != focusedIndex) {
+                                        focusedIndex = index
+                                        return
+                                    }
                                     selectedProgramme = item.id
                                 }
                                 override fun onItemLongClick(item: app.nexstream.player.ui.components.PosterItem, index: Int) {

@@ -544,7 +544,8 @@ fun MoviesScreen(
                             val focusedMovie = allMovies.getOrNull(focusedIndex)
                             ContentHeroPanel(
                                 name          = focusedMovie?.name,
-                                posterUrl     = focusedMovie?.posterUrl ?: focusedMovie?.backdropUrl,
+                                posterUrl     = focusedMovie?.posterUrl,
+                                backdropUrl   = focusedMovie?.backdropUrl,
                                 year          = focusedMovie?.releaseDate?.take(4),
                                 duration      = focusedMovie?.duration,
                                 genre         = focusedMovie?.genre,
@@ -591,6 +592,13 @@ fun MoviesScreen(
                                         blockFocus()
                                         callbacks = object : PosterGridCallbacks {
                                             override fun onItemClick(item: PosterItem, index: Int) {
+                                                // Touch: first tap selects (updates hero); second tap on the
+                                                // same item navigates. D-pad is unaffected — onItemFocused
+                                                // already fires before onItemClick on D-pad.
+                                                if (index != focusedIndex) {
+                                                    focusedIndex = index
+                                                    return
+                                                }
                                                 val movie = currentMovies.value.firstOrNull { it.id == item.id } ?: return
                                                 val resolvedIndex = currentMovies.value.indexOf(movie)
                                                 onItemFocused(if (resolvedIndex >= 0) resolvedIndex else index)

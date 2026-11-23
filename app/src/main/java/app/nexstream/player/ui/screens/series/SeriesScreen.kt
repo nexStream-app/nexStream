@@ -545,7 +545,8 @@ fun SeriesScreen(
                             val seasonLabel = focusedSeries?.seasonCount?.let { if (it > 1) "$it Seasons" else "1 Season" }
                             ContentHeroPanel(
                                 name          = focusedSeries?.name,
-                                posterUrl     = focusedSeries?.posterUrl ?: focusedSeries?.backdropUrl,
+                                posterUrl     = focusedSeries?.posterUrl,
+                                backdropUrl   = focusedSeries?.backdropUrl,
                                 year          = focusedSeries?.releaseDate?.take(4),
                                 genre         = focusedSeries?.genre,
                                 duration      = seasonLabel,
@@ -592,6 +593,10 @@ fun SeriesScreen(
                                         blockFocus()
                                         callbacks = object : PosterGridCallbacks {
                                             override fun onItemClick(item: PosterItem, index: Int) {
+                                                if (index != focusedIndex) {
+                                                    focusedIndex = index
+                                                    return
+                                                }
                                                 val series = currentSeriesList.value.firstOrNull { it.id == item.id } ?: return
                                                 onItemFocused(index)
                                                 isLoadingDetails = true
