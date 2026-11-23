@@ -88,10 +88,10 @@ interface SeriesDao {
 
     data class WatchedCountRow(val seriesId: String, val count: Int)
 
-    @Query("SELECT id, name, posterUrl, categoryName, playlistId, seasonCount, certification, rating, releaseDate, hasNewEpisodes, addedAt FROM series WHERE playlistId = :playlistId ORDER BY name ASC")
+    @Query("SELECT id, name, posterUrl, categoryName, playlistId, seasonCount, certification, rating, releaseDate, hasNewEpisodes, addedAt, backdropUrl, plot, `cast`, director, genre FROM series WHERE playlistId = :playlistId ORDER BY name ASC")
     fun getSeriesGridItems(playlistId: String): Flow<List<SeriesGridItem>>
 
-    @Query("SELECT id, name, posterUrl, categoryName, playlistId, seasonCount, certification, rating, releaseDate, hasNewEpisodes, addedAt FROM series WHERE playlistId = :playlistId AND categoryName = :category ORDER BY name ASC")
+    @Query("SELECT id, name, posterUrl, categoryName, playlistId, seasonCount, certification, rating, releaseDate, hasNewEpisodes, addedAt, backdropUrl, plot, `cast`, director, genre FROM series WHERE playlistId = :playlistId AND categoryName = :category ORDER BY name ASC")
     fun getSeriesGridItemsByCategory(playlistId: String, category: String): Flow<List<SeriesGridItem>>
 
     @Query("SELECT id, addedAt FROM series WHERE playlistId = :playlistId")
@@ -151,6 +151,6 @@ interface SeriesDao {
 
     data class HasNewEpisodesRow(val id: String, val hasNewEpisodes: Boolean)
 
-    @Query("SELECT id, name, posterUrl, categoryName, playlistId, seasonCount, certification, rating, releaseDate, hasNewEpisodes, addedAt FROM series WHERE addedAt > 0 ORDER BY hasNewEpisodes DESC, addedAt DESC LIMIT :limit")
+    @Query("SELECT id, name, posterUrl, categoryName, playlistId, seasonCount, certification, rating, releaseDate, hasNewEpisodes, addedAt, backdropUrl, plot, `cast`, director, genre FROM series WHERE addedAt > 0 ORDER BY hasNewEpisodes DESC, addedAt DESC LIMIT :limit")
     suspend fun getRecentlyAddedSeries(limit: Int = 20): List<SeriesGridItem>
 }

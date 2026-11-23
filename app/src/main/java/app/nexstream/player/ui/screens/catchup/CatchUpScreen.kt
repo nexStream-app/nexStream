@@ -44,6 +44,7 @@ import app.nexstream.player.data.local.entity.WatchlistEntity
 import app.nexstream.player.data.local.entity.WatchlistType
 import app.nexstream.player.data.repository.PlaylistRepository
 import app.nexstream.player.ui.screens.watchlist.WatchlistViewModel
+import app.nexstream.player.ui.components.ContentHeroPanel
 import app.nexstream.player.ui.theme.LocalNexStreamTheme
 import app.nexstream.player.ui.theme.LocalNsAccent
 import app.nexstream.player.ui.theme.LocalNsBackground
@@ -287,6 +288,7 @@ fun CatchUpScreen(
     onKeyboardDismissed:      (() -> Unit)? = null,
     onKeyboardDismissedEmpty: (() -> Unit)? = null,
     onDateSelect: (String?) -> Unit = {},
+    onNavigateToCatchUpDetail: (programmeName: String, posterUrl: String?, episodes: List<ProgramEntity>, channels: List<ChannelEntity>, isBookmarked: Boolean, playlistName: String?) -> Unit = { _, _, _, _, _, _ -> },
     viewModel:          CatchUpViewModel     = hiltViewModel(),
     watchlistViewModel: WatchlistViewModel   = hiltViewModel()
 ) {
@@ -426,36 +428,23 @@ fun CatchUpScreen(
             }
             playlists.find { it.id == firstChannel?.playlistId }?.name
         } else null
-        CatchUpDetailsDialog(
-            programmeName = selectedProgramme!!,
-            posterUrl     = thumbnails[selectedProgramme!!],
-            episodes      = episodesForProgramme,
-            channels      = catchUpChannels,
-            today         = today,
-            timeFormat    = timeFormat,
-            isBookmarked  = isBookmarked,
-            playlistName  = catchUpPlaylistName,
-            onToggleWatchlist = {
-                watchlistViewModel.toggleWatchlist(
-                    WatchlistEntity(
-                        id        = selectedProgramme!!.hashCode().toString(),
-                        profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                        type      = WatchlistType.SERIES,
-                        name      = selectedProgramme!!,
-                        posterUrl = thumbnails[selectedProgramme!!],
-                        streamUrl = null
-                    ),
-                    isBookmarked
-                )
-            },
-            viewModel         = viewModel,
-            onDownloadEpisode = onDownloadEpisode,
-            onDismiss  = { selectedProgramme = null },
-            onPlay     = { url, name, subtitle, desc, dur ->
-                selectedProgramme = null  // close dialog while player open
-                onPlayTimeshift(url, name, subtitle, desc, dur)
-            }
-        )
+        val capturedName         = selectedProgramme!!
+        val capturedPosterUrl    = thumbnails[capturedName]
+        val capturedEpisodes     = episodesForProgramme
+        val capturedChannels     = catchUpChannels
+        val capturedIsBookmarked = isBookmarked
+        val capturedPlaylistName = catchUpPlaylistName
+        LaunchedEffect(selectedProgramme) {
+            selectedProgramme = null  // clear before navigating so back-and-reselect works
+            onNavigateToCatchUpDetail(
+                capturedName,
+                capturedPosterUrl,
+                capturedEpisodes,
+                capturedChannels,
+                capturedIsBookmarked,
+                capturedPlaylistName
+            )
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -481,19 +470,54 @@ fun CatchUpScreen(
             isLoading                 -> LoadingState()
             programmesForView.isEmpty() -> EmptyState(Icons.Default.Schedule, "No programmes available")
             else -> {
-                // Map programmes to PosterItems for PosterGridView — only show cards that have a TMDB poster
-                val posterItems = remember(programmesForView, thumbnails) {
-                    programmesForView
-                        .filter { thumbnails[it.title] != null }
-                        .map { prog ->
-                            app.nexstream.player.ui.components.PosterItem(
-                                id        = prog.title,
-                                name      = prog.title,
-                                posterUrl = thumbnails[prog.title],
-                                badge     = catchUpChannels.firstOrNull { it.id == prog.channelId }?.name?.take(14)
-                            )
-                        }
+                val filteredProgrammes = remember(programmesForView, thumbnails) {
+                    programmesForView.filter { thumbnails[it.title] != null }
                 }
+                val posterItems = remember(filteredProgrammes, catchUpChannels) {
+                    filteredProgrammes.map { prog ->
+                        app.nexstream.player.ui.components.PosterItem(
+                            id        = prog.title,
+                            name      = prog.title,
+                            posterUrl = thumbnails[prog.title],
+                            badge     = catchUpChannels.firstOrNull { it.id == prog.channelId }?.name?.take(14)
+                        )
+                    }
+                }
+                var focusedIndex by remember { mutableIntStateOf(0) }
+                LaunchedEffect(selectedDateKey) { focusedIndex = 0 }
+
+                val focusedProg = filteredProgrammes.getOrNull(focusedIndex)
+                val focusedChannel = catchUpChannels.firstOrNull { it.id == focusedProg?.channelId }
+                val heroChannelLine = if (focusedProg != null) {
+                    val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+                    val timeStr = sdf.format(Date(focusedProg.startTime))
+                    val durationMin = ((focusedProg.endTime - focusedProg.startTime) / 60_000).toInt()
+                    val durationStr = if (durationMin >= 60) {
+                        val h = durationMin / 60; val m = durationMin % 60
+                        if (m == 0) "${h}h" else "${h}h ${m}m"
+                    } else "${durationMin}m"
+                    listOfNotNull(focusedChannel?.name, timeStr, durationStr).joinToString(" · ")
+                } else null
+
+                ContentHeroPanel(
+                    name        = focusedProg?.title,
+                    posterUrl   = thumbnails[focusedProg?.title ?: ""],
+                    genre       = focusedProg?.category,
+                    plot        = focusedProg?.description,
+                    channelLine = heroChannelLine,
+                    modifier    = Modifier.fillMaxWidth().weight(0.40f)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text  = "${focusedIndex + 1} / ${filteredProgrammes.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalNexStreamTheme.current.sidebar.categoryText.copy(alpha = 0.5f)
+                    )
+                }
+                HorizontalDivider(color = LocalNexStreamTheme.current.sidebar.divider)
                 val primaryColor       = MaterialTheme.colorScheme.primary.toArgb()
                 val onPrimaryColor     = MaterialTheme.colorScheme.onPrimary.toArgb()
                 val tertiaryColor      = MaterialTheme.colorScheme.tertiary.toArgb()
@@ -502,7 +526,6 @@ fun CatchUpScreen(
                 val surfaceColor       = MaterialTheme.colorScheme.surface.toArgb()
                 val onSurfaceColor     = MaterialTheme.colorScheme.onSurface.toArgb()
                 val gridViewRef        = remember { mutableStateOf<app.nexstream.player.ui.components.PosterGridView?>(null) }
-                // Use a holder so update{} can refresh the callback with latest state
                 val onLongClickRef     = remember { mutableStateOf<((String) -> Unit)?>(null) }
                 onLongClickRef.value   = { title ->
                     val isBookmarked = title.hashCode().toString() in watchlistIds
@@ -517,16 +540,13 @@ fun CatchUpScreen(
                         ), isBookmarked
                     )
                 }
-
-                // Scroll to top when date changes — do NOT steal focus
                 LaunchedEffect(selectedDateKey) {
                     gridViewRef.value?.scrollToIndex(0)
                 }
-
                 androidx.compose.ui.viewinterop.AndroidView(
                     factory = { ctx ->
                         app.nexstream.player.ui.components.PosterGridView(ctx).also { gridViewRef.value = it; onGridViewReady(it) }.apply {
-                            setColumnCount(6)
+                            setRowCount(2)
                             blockFocus()
                             alwaysOnLeftEdge = true
                             callbacks = object : app.nexstream.player.ui.components.PosterGridCallbacks {
@@ -537,10 +557,11 @@ fun CatchUpScreen(
                                     onLongClickRef.value?.invoke(item.id)
                                 }
                                 override fun onItemFocused(index: Int) {
-                                    onContentFocused()  // grid has focus → zone = CONTENT
+                                    focusedIndex = index
+                                    onContentFocused()
                                 }
                                 override fun onLeftEdge()  { onRequestSidebarFocus() }
-                                override fun onTopEdge()   {}  // trapped — don't exit to header
+                                override fun onTopEdge()   {}
                             }
                         }
                     },
@@ -559,7 +580,8 @@ fun CatchUpScreen(
                         }
                     },
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .weight(0.60f)
                         .focusProperties { canFocus = false }
                         .focusable(false)
                 )

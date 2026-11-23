@@ -22,6 +22,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import app.nexstream.player.ui.components.PosterItem
 import app.nexstream.player.ui.components.PosterGridView
 import app.nexstream.player.ui.components.PosterGridCallbacks
+import app.nexstream.player.ui.components.ContentHeroPanel
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Alignment
@@ -148,6 +149,7 @@ fun SeriesScreen(
     val allowNr      = activeProfile?.allowNr ?: true
     var allSeriesList by remember { mutableStateOf<List<SeriesGridItem>>(emptyList()) }
     var posterItems   by remember { mutableStateOf<List<PosterItem>>(emptyList()) }
+    var focusedIndex  by remember { mutableIntStateOf(0) }
     var selectedSeries by remember { mutableStateOf<SeriesEntity?>(null) }
     val openDialogSeriesId = selectedSeries?.id
     val needsFavoritesFilter = selectedCategory == "__favourites__"
@@ -157,6 +159,7 @@ fun SeriesScreen(
     var showSortDialog by remember { mutableStateOf(false) }
     val sortButtonFR = remember { FocusRequester() }
     var isSorting by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedCategory, sortOrder, debouncedQuery) { focusedIndex = 0 }
     LaunchedEffect(System.identityHashCode(_allSeriesList), System.identityHashCode(watchlistIds), needsFavoritesFilter, needsRecentFilter, debouncedQuery, maxAgeRating, allowNr, openDialogSeriesId, silentFilterQuery, sortOrder) {
         isSorting = true
         val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -516,20 +519,18 @@ fun SeriesScreen(
 
                     when {
                         isReloadingAll -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     CircularProgressIndicator(modifier = Modifier.size(36.dp), strokeWidth = 3.dp)
                                     Text("Loading…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
-                        // Only show spinner when actually loading — not when favourites/search is genuinely empty,
-                        // and not during a silentGoTo (grid must be created so gridViewRef can be set)
                         allSeriesList.isEmpty() && selectedCategory != "__favourites__" && selectedCategory != "__recent__" && !showSearch && silentFilterQuery == null && debouncedQuery.isBlank() -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         }
                         seriesList.isEmpty() -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Text(when {
                                     selectedCategory == "__favourites__" -> "No series in your favourites yet"
                                     selectedCategory == "__recent__"     -> "No recently added series"
@@ -540,83 +541,116 @@ fun SeriesScreen(
                             }
                         }
                         else -> {
-                            run {
-                                val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
-                                val onPrimaryColor = MaterialTheme.colorScheme.onPrimary.toArgb()
-                                val tertiaryColor = MaterialTheme.colorScheme.tertiary.toArgb()
-                                val onTertiaryColor = MaterialTheme.colorScheme.onTertiary.toArgb()
-                                val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
-                                val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
-                                val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
-                                AndroidView(
-                                    factory = { ctx ->
-                                        PosterGridView(ctx).also { gridViewRef = it; onGridViewReady(it) }.apply {
-                                            setColumnCount(6)
-                                            blockFocus()
-                                            callbacks = object : PosterGridCallbacks {
-                                                override fun onItemClick(item: PosterItem, index: Int) {
-                                                    val series = currentSeriesList.value.firstOrNull { it.id == item.id } ?: return
-                                                    onItemFocused(index)
-                                                    isLoadingDetails = true
-                                                    selectedSeriesId = null
-                                                    scope.launch {
-                                                        try {
-                                                            val fullSeries = viewModel.repository.getSeriesById(series.id)
-                                                            selectedSeries = fullSeries
-                                                            val rawId = series.id.removePrefix("${series.playlistId}-")
-                                                            // Fetch from server to ensure latest episode data
-                                                            viewModel.loadSeriesDetails(
-                                                                playlistId = series.playlistId, seriesId = rawId
-                                                            )
-                                                            // Now point the live Flow at this series — DB already has latest
-                                                            selectedSeriesId = series.id
-                                                        } finally {
-                                                            isLoadingDetails = false
-                                                        }
+                            val focusedSeries = allSeriesList.getOrNull(focusedIndex)
+                            val seasonLabel = focusedSeries?.seasonCount?.let { if (it > 1) "$it Seasons" else "1 Season" }
+                            ContentHeroPanel(
+                                name          = focusedSeries?.name,
+                                posterUrl     = focusedSeries?.posterUrl ?: focusedSeries?.backdropUrl,
+                                year          = focusedSeries?.releaseDate?.take(4),
+                                genre         = focusedSeries?.genre,
+                                duration      = seasonLabel,
+                                certification = focusedSeries?.certification,
+                                rating        = focusedSeries?.rating?.toDoubleOrNull()?.let { "%.1f".format(it) } ?: focusedSeries?.rating,
+                                cast          = focusedSeries?.cast,
+                                director      = focusedSeries?.director,
+                                plot          = focusedSeries?.plot,
+                                modifier      = Modifier.fillMaxWidth().weight(0.40f)
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = when (selectedCategory) {
+                                        "__favourites__" -> "Favourites"
+                                        "__recent__"     -> "Recently Added"
+                                        null             -> "All series"
+                                        else             -> selectedCategory
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = sTheme.categoryText.copy(alpha = 0.7f)
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = "${focusedIndex + 1} / ${seriesList.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = sTheme.categoryText.copy(alpha = 0.5f)
+                                )
+                            }
+                            HorizontalDivider(color = sTheme.divider)
+                            val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
+                            val onPrimaryColor = MaterialTheme.colorScheme.onPrimary.toArgb()
+                            val tertiaryColor = MaterialTheme.colorScheme.tertiary.toArgb()
+                            val onTertiaryColor = MaterialTheme.colorScheme.onTertiary.toArgb()
+                            val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
+                            val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
+                            val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
+                            AndroidView(
+                                factory = { ctx ->
+                                    PosterGridView(ctx).also { gridViewRef = it; onGridViewReady(it) }.apply {
+                                        setRowCount(2)
+                                        blockFocus()
+                                        callbacks = object : PosterGridCallbacks {
+                                            override fun onItemClick(item: PosterItem, index: Int) {
+                                                val series = currentSeriesList.value.firstOrNull { it.id == item.id } ?: return
+                                                onItemFocused(index)
+                                                isLoadingDetails = true
+                                                selectedSeriesId = null
+                                                scope.launch {
+                                                    try {
+                                                        val fullSeries = viewModel.repository.getSeriesById(series.id)
+                                                        selectedSeries = fullSeries
+                                                        val rawId = series.id.removePrefix("${series.playlistId}-")
+                                                        viewModel.loadSeriesDetails(playlistId = series.playlistId, seriesId = rawId)
+                                                        selectedSeriesId = series.id
+                                                    } finally {
+                                                        isLoadingDetails = false
                                                     }
                                                 }
-                                                override fun onItemLongClick(item: PosterItem, index: Int) {
-                                                    val series = currentSeriesList.value.firstOrNull { it.id == item.id } ?: return
-                                                    val isBookmarked = series.id in watchlistIds
-                                                    watchlistViewModel.toggleWatchlist(WatchlistEntity(
-                                                        id = series.id,
-                                                        profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                                        type = WatchlistType.SERIES, name = series.name,
-                                                        posterUrl = series.posterUrl, streamUrl = null
-                                                    ), isBookmarked)
-                                                    scope.launch { snackbarHostState.showSnackbar(
-                                                        if (!isBookmarked) "${series.name} added to My List"
-                                                        else "${series.name} removed from My List"
-                                                    )}
-                                                }
-                                                override fun onItemFocused(index: Int) { onItemFocused(index) }
-                                                override fun onLeftEdge() { onRequestSidebarFocus() }
-                                                override fun onTopEdge() { runCatching { sortButtonFR.requestFocus() } }
                                             }
+                                            override fun onItemLongClick(item: PosterItem, index: Int) {
+                                                val series = currentSeriesList.value.firstOrNull { it.id == item.id } ?: return
+                                                val isBookmarked = series.id in watchlistIds
+                                                watchlistViewModel.toggleWatchlist(WatchlistEntity(
+                                                    id = series.id,
+                                                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
+                                                    type = WatchlistType.SERIES, name = series.name,
+                                                    posterUrl = series.posterUrl, streamUrl = null
+                                                ), isBookmarked)
+                                                scope.launch { snackbarHostState.showSnackbar(
+                                                    if (!isBookmarked) "${series.name} added to My List"
+                                                    else "${series.name} removed from My List"
+                                                )}
+                                            }
+                                            override fun onItemFocused(index: Int) {
+                                                focusedIndex = index
+                                                onItemFocused(index)
+                                            }
+                                            override fun onLeftEdge() { onRequestSidebarFocus() }
+                                            override fun onTopEdge() { runCatching { sortButtonFR.requestFocus() } }
                                         }
-                                    },
-                                    update = { view ->
-                                        view.primaryColor = primaryColor
-                                        view.onPrimaryColor = onPrimaryColor
-                                        view.tertiaryColor = tertiaryColor
-                                        view.onTertiaryColor = onTertiaryColor
-                                        view.surfaceVariantColor = surfaceVariantColor
-                                        view.surfaceColor = surfaceColor
-                                        view.onSurfaceColor = onSurfaceColor
-                                        val prevSize = view.itemCount
-                                        view.setItems(posterItems)
-                                        if (prevSize > 0 && prevSize != posterItems.size && silentFilterQuery == null) {
-                                            view.scrollToIndex(0)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        // canFocus=false on the Compose wrapper — focus goes
-                                        // directly to PosterItemView children via requestFocus override
-                                        .focusProperties { canFocus = false }
-                                        .focusable(false)
-                                )
-                            } // end run (Classic UI)
+                                    }
+                                },
+                                update = { view ->
+                                    view.primaryColor = primaryColor
+                                    view.onPrimaryColor = onPrimaryColor
+                                    view.tertiaryColor = tertiaryColor
+                                    view.onTertiaryColor = onTertiaryColor
+                                    view.surfaceVariantColor = surfaceVariantColor
+                                    view.surfaceColor = surfaceColor
+                                    view.onSurfaceColor = onSurfaceColor
+                                    val prevSize = view.itemCount
+                                    view.setItems(posterItems)
+                                    if (prevSize > 0 && prevSize != posterItems.size && silentFilterQuery == null) {
+                                        view.scrollToIndex(0)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(0.60f)
+                                    .focusProperties { canFocus = false }
+                                    .focusable(false)
+                            )
                         }
                     }
                 }

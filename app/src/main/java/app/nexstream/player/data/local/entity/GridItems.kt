@@ -16,7 +16,13 @@ data class MovieGridItem(
     val certification: String? = null,
     val rating: String? = null,
     val addedAt: Long = 0L,
-    val releaseDate: String? = null
+    val releaseDate: String? = null,
+    val backdropUrl: String? = null,
+    val plot: String? = null,
+    val cast: String? = null,
+    val director: String? = null,
+    val genre: String? = null,
+    val duration: String? = null
 )
 
 /**
@@ -33,7 +39,12 @@ data class SeriesGridItem(
     val rating: String? = null,
     val releaseDate: String? = null,
     val hasNewEpisodes: Boolean = false,
-    val addedAt: Long = 0L
+    val addedAt: Long = 0L,
+    val backdropUrl: String? = null,
+    val plot: String? = null,
+    val cast: String? = null,
+    val director: String? = null,
+    val genre: String? = null
 )
 
 /** Minimal projection used when pre-fetching addedAt values before a batch import. */

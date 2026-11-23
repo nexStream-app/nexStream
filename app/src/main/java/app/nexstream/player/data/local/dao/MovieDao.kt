@@ -58,12 +58,12 @@ interface MovieDao {
     @Query("SELECT * FROM movies WHERE id = :id LIMIT 1")
     suspend fun getMovieByIdOnce(id: String): MovieEntity?
 
-    // Lightweight projection — only fetches the columns needed for grid display
-    @Query("SELECT id, name, posterUrl, categoryName, streamUrl, playlistId, lastPlayedPosition, certification, rating, addedAt, releaseDate FROM movies WHERE playlistId = :playlistId ORDER BY name ASC")
+    // Lightweight projection — includes hero fields (backdropUrl, plot, cast, director, genre, duration) for the hero panel
+    @Query("SELECT id, name, posterUrl, categoryName, streamUrl, playlistId, lastPlayedPosition, certification, rating, addedAt, releaseDate, backdropUrl, plot, `cast`, director, genre, duration FROM movies WHERE playlistId = :playlistId ORDER BY name ASC")
     fun getMovieGridItems(playlistId: String): Flow<List<MovieGridItem>>
 
     // Category-filtered version
-    @Query("SELECT id, name, posterUrl, categoryName, streamUrl, playlistId, lastPlayedPosition, certification, rating, addedAt, releaseDate FROM movies WHERE playlistId = :playlistId AND categoryName = :category ORDER BY name ASC")
+    @Query("SELECT id, name, posterUrl, categoryName, streamUrl, playlistId, lastPlayedPosition, certification, rating, addedAt, releaseDate, backdropUrl, plot, `cast`, director, genre, duration FROM movies WHERE playlistId = :playlistId AND categoryName = :category ORDER BY name ASC")
     fun getMovieGridItemsByCategory(playlistId: String, category: String): Flow<List<MovieGridItem>>
 
     @Query("SELECT id, addedAt FROM movies WHERE playlistId = :playlistId")
@@ -115,6 +115,6 @@ interface MovieDao {
     @Query("SELECT * FROM movies WHERE streamUrl LIKE '%/' || :streamId || '.%' OR streamUrl LIKE '%/' || :streamId LIMIT 1")
     suspend fun getByXtreamStreamId(streamId: String): MovieEntity?
 
-    @Query("SELECT id, name, posterUrl, categoryName, streamUrl, playlistId, lastPlayedPosition, certification, rating, addedAt, releaseDate FROM movies WHERE addedAt > 0 ORDER BY addedAt DESC LIMIT :limit")
+    @Query("SELECT id, name, posterUrl, categoryName, streamUrl, playlistId, lastPlayedPosition, certification, rating, addedAt, releaseDate, backdropUrl, plot, `cast`, director, genre, duration FROM movies WHERE addedAt > 0 ORDER BY addedAt DESC LIMIT :limit")
     suspend fun getRecentlyAddedMovies(limit: Int = 20): List<MovieGridItem>
 }

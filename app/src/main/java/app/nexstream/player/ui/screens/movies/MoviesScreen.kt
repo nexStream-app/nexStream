@@ -26,6 +26,7 @@ import androidx.compose.runtime.*
 import app.nexstream.player.ui.components.PosterItem
 import app.nexstream.player.ui.components.PosterGridView
 import app.nexstream.player.ui.components.PosterGridCallbacks
+import app.nexstream.player.ui.components.ContentHeroPanel
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Alignment
@@ -199,6 +200,8 @@ fun MoviesScreen(
     val allowNr      = activeProfile?.allowNr ?: true
     var allMovies  by remember { mutableStateOf<List<MovieGridItem>>(emptyList()) }
     var posterItems by remember { mutableStateOf<List<PosterItem>>(emptyList()) }
+    var focusedIndex by remember { mutableIntStateOf(0) }
+    LaunchedEffect(selectedCategory, sortOrder, debouncedQuery) { focusedIndex = 0 }
     val openDialogMovieId = movieWithDetails?.id
     val needsFavoritesFilter = selectedCategory == "__favourites__"
     val needsRecentFilter    = selectedCategory == "__recent__"
@@ -512,7 +515,7 @@ fun MoviesScreen(
 
                     when {
                         isReloadingAll -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     CircularProgressIndicator(modifier = Modifier.size(36.dp), strokeWidth = 3.dp)
                                     Text("Loading…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -523,10 +526,10 @@ fun MoviesScreen(
                                 (playlists.isNotEmpty() && movies.isEmpty())) &&
                                 selectedCategory != "__favourites__" && selectedCategory != "__recent__" && !showSearch &&
                                 silentFilterQuery == null && debouncedQuery.isBlank() -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         }
                         movies.isEmpty() -> {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Text(when {
                                     selectedCategory == "__favourites__" -> "No movies in your favourites yet"
                                     selectedCategory == "__recent__"     -> "No recently added movies"
@@ -538,6 +541,42 @@ fun MoviesScreen(
                             }
                         }
                         else -> {
+                            val focusedMovie = allMovies.getOrNull(focusedIndex)
+                            ContentHeroPanel(
+                                name          = focusedMovie?.name,
+                                posterUrl     = focusedMovie?.posterUrl ?: focusedMovie?.backdropUrl,
+                                year          = focusedMovie?.releaseDate?.take(4),
+                                duration      = focusedMovie?.duration,
+                                genre         = focusedMovie?.genre,
+                                certification = focusedMovie?.certification,
+                                rating        = focusedMovie?.rating?.toDoubleOrNull()?.let { "%.1f".format(it) } ?: focusedMovie?.rating,
+                                cast          = focusedMovie?.cast,
+                                director      = focusedMovie?.director,
+                                plot          = focusedMovie?.plot,
+                                modifier      = Modifier.fillMaxWidth().weight(0.40f)
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = when (selectedCategory) {
+                                        "__favourites__" -> "Favourites"
+                                        "__recent__"     -> "Recently Added"
+                                        null             -> "All movies"
+                                        else             -> selectedCategory
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = sTheme.categoryText.copy(alpha = 0.7f)
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = "${focusedIndex + 1} / ${movies.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = sTheme.categoryText.copy(alpha = 0.5f)
+                                )
+                            }
+                            HorizontalDivider(color = sTheme.divider)
                             val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
                             val onPrimaryColor = MaterialTheme.colorScheme.onPrimary.toArgb()
                             val tertiaryColor = MaterialTheme.colorScheme.tertiary.toArgb()
@@ -548,8 +587,8 @@ fun MoviesScreen(
                             AndroidView(
                                 factory = { ctx ->
                                     PosterGridView(ctx).also { gridViewRef = it; onGridViewReady(it) }.apply {
-                                        setColumnCount(6)
-                                        blockFocus() // Block until user explicitly navigates here
+                                        setRowCount(2)
+                                        blockFocus()
                                         callbacks = object : PosterGridCallbacks {
                                             override fun onItemClick(item: PosterItem, index: Int) {
                                                 val movie = currentMovies.value.firstOrNull { it.id == item.id } ?: return
@@ -584,7 +623,10 @@ fun MoviesScreen(
                                                     else "${movie.name} removed from My List"
                                                 )}
                                             }
-                                            override fun onItemFocused(index: Int) { onItemFocused(index) }
+                                            override fun onItemFocused(index: Int) {
+                                                focusedIndex = index
+                                                onItemFocused(index)
+                                            }
                                             override fun onLeftEdge() { onRequestSidebarFocus() }
                                             override fun onTopEdge() { runCatching { sortButtonFR.requestFocus() } }
                                         }
@@ -605,9 +647,8 @@ fun MoviesScreen(
                                     }
                                 },
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    // canFocus=false on the Compose wrapper — focus goes
-                                    // directly to PosterItemView children via requestFocus override
+                                    .fillMaxWidth()
+                                    .weight(0.60f)
                                     .focusProperties { canFocus = false }
                                     .focusable(false)
                             )

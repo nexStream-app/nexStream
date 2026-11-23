@@ -59,6 +59,25 @@ class GridSpacingDecoration(
     }
 }
 
+class GridSpacingDecorationHorizontal(
+    private val rows: Int,
+    private val spacingPx: Int
+) : RecyclerView.ItemDecoration() {
+    override fun getItemOffsets(
+        outRect: android.graphics.Rect,
+        view: View,
+        parent: RecyclerView,
+        state: RecyclerView.State
+    ) {
+        val position = parent.getChildAdapterPosition(view)
+        val row = position % rows
+        outRect.left  = spacingPx / 2
+        outRect.right = spacingPx / 2
+        outRect.top    = if (row == 0) 0 else spacingPx / 2
+        outRect.bottom = if (row == rows - 1) 0 else spacingPx / 2
+    }
+}
+
 // ── Adapter ───────────────────────────────────────────────────────────────────
 
 class PosterAdapter(
@@ -82,6 +101,7 @@ class PosterAdapter(
     var onSurfaceColor: Int = 0xFFC8D8FF.toInt()
     var typeface: Typeface = Typeface.DEFAULT
     var columnCount: Int = 1
+    var isHorizontal: Boolean = false
     var onLeftEdge: (() -> Unit)? = null
     var onTopEdge: (() -> Unit)? = null
     var onBottomEdge: (() -> Unit)? = null
@@ -97,10 +117,11 @@ class PosterAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = PosterItemView(parent.context)
-        view.layoutParams = RecyclerView.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        view.layoutParams = if (isHorizontal) {
+            RecyclerView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        } else {
+            RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         return VH(view)
     }
 
@@ -185,6 +206,7 @@ class PosterGridView @JvmOverloads constructor(
     var typeface: Typeface = Typeface.DEFAULT
         set(value) { field = value; posterAdapter.typeface = value }
     var alwaysOnLeftEdge: Boolean = false
+    private var isHorizontal: Boolean = false
 
     private val recyclerView = object : RecyclerView(context) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -197,57 +219,81 @@ class PosterGridView @JvmOverloads constructor(
             val focused = focusedChild ?: return super.dispatchKeyEvent(event)
             val pos = getChildAdapterPosition(focused)
             if (pos == RecyclerView.NO_ID.toInt()) return super.dispatchKeyEvent(event)
-            val cols = posterAdapter.columnCount
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    edgeKeyDownTime = 0L; edgeFired = false
-                    if (alwaysOnLeftEdge || pos % cols == 0) {
-                        posterAdapter.onLeftEdge?.invoke()
-                        return true
-                    }
-                }
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (pos / cols == 0) {
-                        if (event.repeatCount == 0) {
-                            posterAdapter.onTopEdge?.invoke()
-                        }
-                        return true
-                    } else {
+            val span = posterAdapter.columnCount  // vertical: columns; horizontal: rows
+            if (isHorizontal) {
+                // Horizontal grid: items fill top→bottom then next column.
+                // row = pos % span, col = pos / span
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
                         edgeKeyDownTime = 0L; edgeFired = false
-                        // Check target row is bound before allowing focus to move up
-                        val targetPos = pos - cols
-                        if (targetPos >= 0) {
-                            val targetView = findViewHolderForAdapterPosition(targetPos)?.itemView
-                            if (targetView == null) {
-                                scrollToPosition(targetPos)
-                                return true
+                        if (alwaysOnLeftEdge || pos < span) {
+                            posterAdapter.onLeftEdge?.invoke()
+                            return true
+                        }
+                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> {
+                        if (pos % span == 0) {
+                            if (event.repeatCount == 0) posterAdapter.onTopEdge?.invoke()
+                            return true
+                        } else {
+                            edgeKeyDownTime = 0L; edgeFired = false
+                            val targetPos = pos - 1
+                            if (targetPos >= 0 && findViewHolderForAdapterPosition(targetPos)?.itemView == null) {
+                                scrollToPosition(targetPos); return true
                             }
                         }
                     }
-                }
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    val totalItems: Int = posterAdapter.itemCount
-                    val lastRow: Int = if (totalItems == 0) 0 else (totalItems - 1) / cols
-                    if (pos / cols == lastRow) {
-                        // Bottom row — consume entirely, never let focus escape downward
-                        return true
-                    } else {
-                        edgeKeyDownTime = 0L; edgeFired = false
-                        // Check the target position is already bound — if not, consume
-                        // the key to prevent focus escaping while RecyclerView is still
-                        // drawing the next row during fast scrolling
-                        val targetPos = pos + cols
-                        if (targetPos < totalItems) {
-                            val targetView = findViewHolderForAdapterPosition(targetPos)?.itemView
-                            if (targetView == null) {
-                                // Target not yet bound — scroll toward it and consume
-                                scrollToPosition(targetPos)
-                                return true
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        if (pos % span == span - 1) {
+                            return true  // bottom row — consume, don't escape
+                        } else {
+                            edgeKeyDownTime = 0L; edgeFired = false
+                            val targetPos = pos + 1
+                            if (targetPos < posterAdapter.itemCount && findViewHolderForAdapterPosition(targetPos)?.itemView == null) {
+                                scrollToPosition(targetPos); return true
                             }
                         }
                     }
+                    else -> { edgeKeyDownTime = 0L; edgeFired = false }
                 }
-                else -> { edgeKeyDownTime = 0L; edgeFired = false }
+            } else {
+                // Vertical grid
+                val cols = span
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        edgeKeyDownTime = 0L; edgeFired = false
+                        if (alwaysOnLeftEdge || pos % cols == 0) {
+                            posterAdapter.onLeftEdge?.invoke()
+                            return true
+                        }
+                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> {
+                        if (pos / cols == 0) {
+                            if (event.repeatCount == 0) posterAdapter.onTopEdge?.invoke()
+                            return true
+                        } else {
+                            edgeKeyDownTime = 0L; edgeFired = false
+                            val targetPos = pos - cols
+                            if (targetPos >= 0 && findViewHolderForAdapterPosition(targetPos)?.itemView == null) {
+                                scrollToPosition(targetPos); return true
+                            }
+                        }
+                    }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        val totalItems = posterAdapter.itemCount
+                        val lastRow = if (totalItems == 0) 0 else (totalItems - 1) / cols
+                        if (pos / cols == lastRow) {
+                            return true
+                        } else {
+                            edgeKeyDownTime = 0L; edgeFired = false
+                            val targetPos = pos + cols
+                            if (targetPos < totalItems && findViewHolderForAdapterPosition(targetPos)?.itemView == null) {
+                                scrollToPosition(targetPos); return true
+                            }
+                        }
+                    }
+                    else -> { edgeKeyDownTime = 0L; edgeFired = false }
+                }
             }
             return super.dispatchKeyEvent(event)
         }
@@ -278,12 +324,27 @@ class PosterGridView @JvmOverloads constructor(
     }
 
     fun setColumnCount(columns: Int) {
+        isHorizontal = false
+        posterAdapter.isHorizontal = false
         val lm = GridLayoutManager(context, columns)
         gridLayoutManager = lm
         recyclerView.layoutManager = lm
         posterAdapter.columnCount = columns
         while (recyclerView.itemDecorationCount > 0) recyclerView.removeItemDecorationAt(0)
         recyclerView.addItemDecoration(GridSpacingDecoration(columns, dpToPx(8)))
+        recyclerView.setPadding(dpToPx(32), dpToPx(20), dpToPx(32), dpToPx(16))
+    }
+
+    fun setRowCount(rows: Int) {
+        isHorizontal = true
+        posterAdapter.isHorizontal = true
+        val lm = GridLayoutManager(context, rows, GridLayoutManager.HORIZONTAL, false)
+        gridLayoutManager = lm
+        recyclerView.layoutManager = lm
+        posterAdapter.columnCount = rows
+        while (recyclerView.itemDecorationCount > 0) recyclerView.removeItemDecorationAt(0)
+        recyclerView.addItemDecoration(GridSpacingDecorationHorizontal(rows, dpToPx(8)))
+        recyclerView.setPadding(dpToPx(20), dpToPx(8), dpToPx(20), dpToPx(8))
     }
 
     fun setItems(newItems: List<PosterItem>) {
@@ -460,9 +521,17 @@ class PosterItemView @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        val h = w * 3 / 2
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            // Horizontal grid: height is fixed by layout manager, derive width from 2:3 ratio
+            val h = MeasureSpec.getSize(heightMeasureSpec)
+            val w = h * 2 / 3
+            super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), heightMeasureSpec)
+        } else {
+            // Vertical grid: width is fixed, derive height from 2:3 ratio
+            val w = MeasureSpec.getSize(widthMeasureSpec)
+            val h = w * 3 / 2
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        }
     }
 
     fun bind(
