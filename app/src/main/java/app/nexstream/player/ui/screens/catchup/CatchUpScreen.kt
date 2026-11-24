@@ -499,25 +499,8 @@ fun CatchUpScreen(
                     listOfNotNull(focusedChannel?.name, timeStr, durationStr).joinToString(" · ")
                 } else null
 
-                ContentHeroPanel(
-                    name        = focusedProg?.title,
-                    posterUrl   = thumbnails[focusedProg?.title ?: ""],
-                    genre       = focusedProg?.category,
-                    plot        = focusedProg?.description,
-                    channelLine = heroChannelLine,
-                    modifier    = Modifier.fillMaxWidth().weight(0.40f)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text  = "${focusedIndex + 1} / ${filteredProgrammes.size}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocalNexStreamTheme.current.sidebar.categoryText.copy(alpha = 0.5f)
-                    )
-                }
-                HorizontalDivider(color = LocalNexStreamTheme.current.sidebar.divider)
+                val bgColor = Color(0xFF090910)
+                val heroUrl = thumbnails[focusedProg?.title ?: ""]
                 val primaryColor       = MaterialTheme.colorScheme.primary.toArgb()
                 val onPrimaryColor     = MaterialTheme.colorScheme.onPrimary.toArgb()
                 val tertiaryColor      = MaterialTheme.colorScheme.tertiary.toArgb()
@@ -543,52 +526,98 @@ fun CatchUpScreen(
                 LaunchedEffect(selectedDateKey) {
                     gridViewRef.value?.scrollToIndex(0)
                 }
-                androidx.compose.ui.viewinterop.AndroidView(
-                    factory = { ctx ->
-                        app.nexstream.player.ui.components.PosterGridView(ctx).also { gridViewRef.value = it; onGridViewReady(it) }.apply {
-                            setRowCount(2)
-                            blockFocus()
-                            alwaysOnLeftEdge = true
-                            callbacks = object : app.nexstream.player.ui.components.PosterGridCallbacks {
-                                override fun onItemClick(item: app.nexstream.player.ui.components.PosterItem, index: Int) {
-                                    if (index != focusedIndex) {
-                                        focusedIndex = index
-                                        return
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    // 1. background image
+                    if (!heroUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(heroUrl).crossfade(true).build(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize().background(bgColor))
+                    }
+                    // 2. gradient scrim
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0.0f to bgColor.copy(alpha = 0.45f),
+                                0.4f to bgColor.copy(alpha = 0.65f),
+                                0.7f to bgColor.copy(alpha = 0.90f),
+                                1.0f to bgColor.copy(alpha = 0.98f)
+                            )
+                        )
+                    )
+                    // 3. text info top-left
+                    ContentHeroPanel(
+                        name        = focusedProg?.title,
+                        genre       = focusedProg?.category,
+                        plot        = focusedProg?.description,
+                        channelLine = heroChannelLine,
+                        modifier    = Modifier.align(Alignment.TopStart).fillMaxWidth(0.65f)
+                    )
+                    // 4. cards bottom
+                    Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text  = "${focusedIndex + 1} / ${filteredProgrammes.size}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LocalNexStreamTheme.current.sidebar.categoryText.copy(alpha = 0.5f)
+                            )
+                        }
+                        HorizontalDivider(color = LocalNexStreamTheme.current.sidebar.divider)
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            factory = { ctx ->
+                                app.nexstream.player.ui.components.PosterGridView(ctx).also { gridViewRef.value = it; onGridViewReady(it) }.apply {
+                                    setRowCount(2)
+                                    blockFocus()
+                                    alwaysOnLeftEdge = true
+                                    callbacks = object : app.nexstream.player.ui.components.PosterGridCallbacks {
+                                        override fun onItemClick(item: app.nexstream.player.ui.components.PosterItem, index: Int) {
+                                            if (index != focusedIndex) {
+                                                focusedIndex = index
+                                                return
+                                            }
+                                            selectedProgramme = item.id
+                                        }
+                                        override fun onItemLongClick(item: app.nexstream.player.ui.components.PosterItem, index: Int) {
+                                            onLongClickRef.value?.invoke(item.id)
+                                        }
+                                        override fun onItemFocused(index: Int) {
+                                            focusedIndex = index
+                                            onContentFocused()
+                                        }
+                                        override fun onLeftEdge()  { onRequestSidebarFocus() }
+                                        override fun onTopEdge()   {}
                                     }
-                                    selectedProgramme = item.id
                                 }
-                                override fun onItemLongClick(item: app.nexstream.player.ui.components.PosterItem, index: Int) {
-                                    onLongClickRef.value?.invoke(item.id)
+                            },
+                            update = { view ->
+                                view.primaryColor        = primaryColor
+                                view.onPrimaryColor      = onPrimaryColor
+                                view.tertiaryColor       = tertiaryColor
+                                view.onTertiaryColor     = onTertiaryColor
+                                view.surfaceVariantColor = surfaceVariantColor
+                                view.surfaceColor        = surfaceColor
+                                view.onSurfaceColor      = onSurfaceColor
+                                val prevSize = view.itemCount
+                                view.setItems(posterItems)
+                                if (prevSize != posterItems.size) {
+                                    view.scrollToIndex(0)
                                 }
-                                override fun onItemFocused(index: Int) {
-                                    focusedIndex = index
-                                    onContentFocused()
-                                }
-                                override fun onLeftEdge()  { onRequestSidebarFocus() }
-                                override fun onTopEdge()   {}
-                            }
-                        }
-                    },
-                    update = { view ->
-                        view.primaryColor        = primaryColor
-                        view.onPrimaryColor      = onPrimaryColor
-                        view.tertiaryColor       = tertiaryColor
-                        view.onTertiaryColor     = onTertiaryColor
-                        view.surfaceVariantColor = surfaceVariantColor
-                        view.surfaceColor        = surfaceColor
-                        view.onSurfaceColor      = onSurfaceColor
-                        val prevSize = view.itemCount
-                        view.setItems(posterItems)
-                        if (prevSize != posterItems.size) {
-                            view.scrollToIndex(0)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(0.60f)
-                        .focusProperties { canFocus = false }
-                        .focusable(false)
-                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                                .focusProperties { canFocus = false }
+                                .focusable(false)
+                        )
+                    }
+                }
             }
         }
         }

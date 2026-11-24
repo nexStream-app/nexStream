@@ -541,43 +541,9 @@ fun MoviesScreen(
                             }
                         }
                         else -> {
+                            val bgColor = Color(0xFF090910)
                             val focusedMovie = allMovies.getOrNull(focusedIndex)
-                            ContentHeroPanel(
-                                name          = focusedMovie?.name,
-                                posterUrl     = focusedMovie?.posterUrl,
-                                backdropUrl   = focusedMovie?.backdropUrl,
-                                year          = focusedMovie?.releaseDate?.take(4),
-                                duration      = focusedMovie?.duration,
-                                genre         = focusedMovie?.genre,
-                                certification = focusedMovie?.certification,
-                                rating        = focusedMovie?.rating?.toDoubleOrNull()?.let { "%.1f".format(it) } ?: focusedMovie?.rating,
-                                cast          = focusedMovie?.cast,
-                                director      = focusedMovie?.director,
-                                plot          = focusedMovie?.plot,
-                                modifier      = Modifier.fillMaxWidth().weight(0.40f)
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = when (selectedCategory) {
-                                        "__favourites__" -> "Favourites"
-                                        "__recent__"     -> "Recently Added"
-                                        null             -> "All movies"
-                                        else             -> selectedCategory
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = sTheme.categoryText.copy(alpha = 0.7f)
-                                )
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    text = "${focusedIndex + 1} / ${movies.size}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = sTheme.categoryText.copy(alpha = 0.5f)
-                                )
-                            }
-                            HorizontalDivider(color = sTheme.divider)
+                            val heroUrl = focusedMovie?.backdropUrl?.takeIf { it.isNotBlank() } ?: focusedMovie?.posterUrl
                             val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
                             val onPrimaryColor = MaterialTheme.colorScheme.onPrimary.toArgb()
                             val tertiaryColor = MaterialTheme.colorScheme.tertiary.toArgb()
@@ -585,81 +551,143 @@ fun MoviesScreen(
                             val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
                             val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
                             val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
-                            AndroidView(
-                                factory = { ctx ->
-                                    PosterGridView(ctx).also { gridViewRef = it; onGridViewReady(it) }.apply {
-                                        setRowCount(2)
-                                        blockFocus()
-                                        callbacks = object : PosterGridCallbacks {
-                                            override fun onItemClick(item: PosterItem, index: Int) {
-                                                // Touch: first tap selects (updates hero); second tap on the
-                                                // same item navigates. D-pad is unaffected — onItemFocused
-                                                // already fires before onItemClick on D-pad.
-                                                if (index != focusedIndex) {
-                                                    focusedIndex = index
-                                                    return
-                                                }
-                                                val movie = currentMovies.value.firstOrNull { it.id == item.id } ?: return
-                                                val resolvedIndex = currentMovies.value.indexOf(movie)
-                                                onItemFocused(if (resolvedIndex >= 0) resolvedIndex else index)
-                                                isLoadingDetails = true
-                                                scope.launch {
-                                                    try {
-                                                        val base = viewModel.repository.getMovieById(movie.id)
-                                                        movieWithDetails = base
-                                                        val detailed = viewModel.repository.getMovieDetails(
-                                                            playlistId = movie.playlistId,
-                                                            vodId = movie.id.removePrefix("${movie.playlistId}-")
-                                                        )
-                                                        if (detailed != null) movieWithDetails = detailed
-                                                    } finally {
-                                                        isLoadingDetails = false
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                // 1. background image
+                                if (!heroUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(LocalContext.current).data(heroUrl).crossfade(true).build(),
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(Modifier.fillMaxSize().background(bgColor))
+                                }
+                                // 2. gradient scrim
+                                Box(
+                                    modifier = Modifier.fillMaxSize().background(
+                                        Brush.verticalGradient(
+                                            0.0f to bgColor.copy(alpha = 0.45f),
+                                            0.4f to bgColor.copy(alpha = 0.65f),
+                                            0.7f to bgColor.copy(alpha = 0.90f),
+                                            1.0f to bgColor.copy(alpha = 0.98f)
+                                        )
+                                    )
+                                )
+                                // 3. text info top-left
+                                ContentHeroPanel(
+                                    name          = focusedMovie?.name,
+                                    year          = focusedMovie?.releaseDate?.take(4),
+                                    duration      = focusedMovie?.duration,
+                                    genre         = focusedMovie?.genre,
+                                    certification = focusedMovie?.certification,
+                                    rating        = focusedMovie?.rating?.toDoubleOrNull()?.let { "%.1f".format(it) } ?: focusedMovie?.rating,
+                                    cast          = focusedMovie?.cast,
+                                    director      = focusedMovie?.director,
+                                    plot          = focusedMovie?.plot,
+                                    modifier      = Modifier.align(Alignment.TopStart).fillMaxWidth(0.65f)
+                                )
+                                // 4. cards bottom
+                                Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = when (selectedCategory) {
+                                                "__favourites__" -> "Favourites"
+                                                "__recent__"     -> "Recently Added"
+                                                null             -> "All movies"
+                                                else             -> selectedCategory
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = sTheme.categoryText.copy(alpha = 0.7f)
+                                        )
+                                        Spacer(Modifier.weight(1f))
+                                        Text(
+                                            text = "${focusedIndex + 1} / ${movies.size}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = sTheme.categoryText.copy(alpha = 0.5f)
+                                        )
+                                    }
+                                    HorizontalDivider(color = sTheme.divider)
+                                    AndroidView(
+                                        factory = { ctx ->
+                                            PosterGridView(ctx).also { gridViewRef = it; onGridViewReady(it) }.apply {
+                                                setRowCount(2)
+                                                blockFocus()
+                                                callbacks = object : PosterGridCallbacks {
+                                                    override fun onItemClick(item: PosterItem, index: Int) {
+                                                        // Touch: first tap selects (updates hero); second tap on the
+                                                        // same item navigates. D-pad is unaffected — onItemFocused
+                                                        // already fires before onItemClick on D-pad.
+                                                        if (index != focusedIndex) {
+                                                            focusedIndex = index
+                                                            return
+                                                        }
+                                                        val movie = currentMovies.value.firstOrNull { it.id == item.id } ?: return
+                                                        val resolvedIndex = currentMovies.value.indexOf(movie)
+                                                        onItemFocused(if (resolvedIndex >= 0) resolvedIndex else index)
+                                                        isLoadingDetails = true
+                                                        scope.launch {
+                                                            try {
+                                                                val base = viewModel.repository.getMovieById(movie.id)
+                                                                movieWithDetails = base
+                                                                val detailed = viewModel.repository.getMovieDetails(
+                                                                    playlistId = movie.playlistId,
+                                                                    vodId = movie.id.removePrefix("${movie.playlistId}-")
+                                                                )
+                                                                if (detailed != null) movieWithDetails = detailed
+                                                            } finally {
+                                                                isLoadingDetails = false
+                                                            }
+                                                        }
                                                     }
+                                                    override fun onItemLongClick(item: PosterItem, index: Int) {
+                                                        val movie = currentMovies.value.firstOrNull { it.id == item.id } ?: return
+                                                        val isBookmarked = movie.id in watchlistIds
+                                                        watchlistViewModel.toggleWatchlist(WatchlistEntity(
+                                                            id = movie.id,
+                                                            profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
+                                                            type = WatchlistType.MOVIE, name = movie.name,
+                                                            posterUrl = movie.posterUrl, streamUrl = movie.streamUrl
+                                                        ), isBookmarked)
+                                                        scope.launch { snackbarHostState.showSnackbar(
+                                                            if (!isBookmarked) "${movie.name} added to My List"
+                                                            else "${movie.name} removed from My List"
+                                                        )}
+                                                    }
+                                                    override fun onItemFocused(index: Int) {
+                                                        focusedIndex = index
+                                                        onItemFocused(index)
+                                                    }
+                                                    override fun onLeftEdge() { onRequestSidebarFocus() }
+                                                    override fun onTopEdge() { runCatching { sortButtonFR.requestFocus() } }
                                                 }
                                             }
-                                            override fun onItemLongClick(item: PosterItem, index: Int) {
-                                                val movie = currentMovies.value.firstOrNull { it.id == item.id } ?: return
-                                                val isBookmarked = movie.id in watchlistIds
-                                                watchlistViewModel.toggleWatchlist(WatchlistEntity(
-                                                    id = movie.id,
-                                                    profileId = watchlistViewModel.profileManager.activeProfile.value?.id ?: "default",
-                                                    type = WatchlistType.MOVIE, name = movie.name,
-                                                    posterUrl = movie.posterUrl, streamUrl = movie.streamUrl
-                                                ), isBookmarked)
-                                                scope.launch { snackbarHostState.showSnackbar(
-                                                    if (!isBookmarked) "${movie.name} added to My List"
-                                                    else "${movie.name} removed from My List"
-                                                )}
+                                        },
+                                        update = { view ->
+                                            view.primaryColor = primaryColor
+                                            view.onPrimaryColor = onPrimaryColor
+                                            view.tertiaryColor = tertiaryColor
+                                            view.onTertiaryColor = onTertiaryColor
+                                            view.surfaceVariantColor = surfaceVariantColor
+                                            view.surfaceColor = surfaceColor
+                                            view.onSurfaceColor = onSurfaceColor
+                                            val prevSize = view.itemCount
+                                            view.setItems(posterItems)
+                                            if (prevSize > 0 && prevSize != posterItems.size && silentFilterQuery == null) {
+                                                view.scrollToIndex(0)
                                             }
-                                            override fun onItemFocused(index: Int) {
-                                                focusedIndex = index
-                                                onItemFocused(index)
-                                            }
-                                            override fun onLeftEdge() { onRequestSidebarFocus() }
-                                            override fun onTopEdge() { runCatching { sortButtonFR.requestFocus() } }
-                                        }
-                                    }
-                                },
-                                update = { view ->
-                                    view.primaryColor = primaryColor
-                                    view.onPrimaryColor = onPrimaryColor
-                                    view.tertiaryColor = tertiaryColor
-                                    view.onTertiaryColor = onTertiaryColor
-                                    view.surfaceVariantColor = surfaceVariantColor
-                                    view.surfaceColor = surfaceColor
-                                    view.onSurfaceColor = onSurfaceColor
-                                    val prevSize = view.itemCount
-                                    view.setItems(posterItems)
-                                    if (prevSize > 0 && prevSize != posterItems.size && silentFilterQuery == null) {
-                                        view.scrollToIndex(0)
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(0.60f)
-                                    .focusProperties { canFocus = false }
-                                    .focusable(false)
-                            )
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(220.dp)
+                                            .focusProperties { canFocus = false }
+                                            .focusable(false)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
