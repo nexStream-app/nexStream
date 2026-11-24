@@ -289,16 +289,25 @@ fun MovieDetailScreen(
     val sTheme = nsTheme.sidebar
     val headerHeight = (56 * nsTheme.typography.scale.coerceIn(0.85f, 1.5f)).dp
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(
+        Row(
             modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = 20.dp),
-            contentAlignment = Alignment.CenterStart,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).clickable { onBack() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back",
+                    tint = sTheme.categoryText, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = movie.name,
                 style = MaterialTheme.typography.titleMedium,
                 color = sTheme.categoryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
         }
         HorizontalDivider(color = sTheme.divider)

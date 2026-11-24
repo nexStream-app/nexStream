@@ -1300,13 +1300,13 @@ private fun ClassicMainLayout(
                 selectedCatchUpChannel = selectedCatchUpChannel,
                 onCatchUpChannelSelected = { ch -> setSelectedCatchUpChannel(ch); setSelectedCatchUpDateKey(null) },
                 selectedCatchUpDateKey   = selectedCatchUpDateKey,
-                onCatchUpDateSelected    = { onBlockCatchUpFocus(); setSelectedCatchUpDateKey(it) },
+                onCatchUpDateSelected    = { onBlockCatchUpFocus(); catchUpGridViewRef?.scrollToIndex(0); setSelectedCatchUpDateKey(it) },
                 selectedGuideCategory    = selectedGuideCategory,
                 selectedMovieCategory    = selectedMovieCategory,
                 selectedSeriesCategory   = selectedSeriesCategory,
                 onGuideCategorySelected  = { setSelectedGuideCategory(it) },
-                onMovieCategorySelected  = { onBlockMovieFocus(); setSelectedMovieCategory(it); setLastMovieIndex(0) },
-                onSeriesCategorySelected = { onBlockSeriesFocus(); setSelectedSeriesCategory(it); setLastSeriesIndex(0) },
+                onMovieCategorySelected  = { onBlockMovieFocus(); movieGridViewRef?.scrollToIndex(0); setSelectedMovieCategory(it); setLastMovieIndex(0) },
+                onSeriesCategorySelected = { onBlockSeriesFocus(); seriesGridViewRef?.scrollToIndex(0); setSelectedSeriesCategory(it); setLastSeriesIndex(0) },
                 isLoadingVOD             = isLoadingVOD,
                 isLoadingSeries          = isLoadingSeries,
                 isLoadingCatchUp         = isLoadingCatchUp,
@@ -2075,7 +2075,8 @@ private fun MainContentArea(
                 val playlists2 by seriesViewModel.playlists.collectAsState()
                 var isLoadingEps by remember(series.id) { mutableStateOf(true) }
                 LaunchedEffect(series.id) {
-                    seriesViewModel.loadSeriesDetails(series.playlistId, series.id)
+                    val rawSeriesId = series.id.removePrefix("${series.playlistId}-")
+                    seriesViewModel.loadSeriesDetails(series.playlistId, rawSeriesId)
                     isLoadingEps = false
                 }
                 app.nexstream.player.ui.screens.series.SeriesDetailScreen(

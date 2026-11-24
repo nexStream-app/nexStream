@@ -500,7 +500,7 @@ fun CatchUpScreen(
                 } else null
 
                 val bgColor = Color(0xFF090910)
-                val heroUrl = thumbnails[focusedProg?.title ?: ""]
+                val heroUrl = thumbnails[focusedProg?.title ?: ""] ?: focusedProg?.icon
                 val primaryColor       = MaterialTheme.colorScheme.primary.toArgb()
                 val onPrimaryColor     = MaterialTheme.colorScheme.onPrimary.toArgb()
                 val tertiaryColor      = MaterialTheme.colorScheme.tertiary.toArgb()
