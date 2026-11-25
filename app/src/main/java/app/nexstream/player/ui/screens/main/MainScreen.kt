@@ -414,8 +414,8 @@ fun MainScreen(
     var isFirstLoad by remember { mutableStateOf(true) }
     LaunchedEffect(currentRoute) {
         // Category cleanup — same for both UI modes
-        if (previousRoute == AppRoute.Movies && currentRoute != AppRoute.Movies) { selectedMovieCategory = null; lastMovieIndex = 0; pendingMovieGoTo = null }
-        if (previousRoute == AppRoute.Series && currentRoute != AppRoute.Series) { selectedSeriesCategory = null; lastSeriesIndex = 0; pendingSeriesGoTo = null }
+        if (previousRoute == AppRoute.Movies && currentRoute != AppRoute.Movies && currentRoute != AppRoute.MovieDetail) { selectedMovieCategory = null; lastMovieIndex = 0; pendingMovieGoTo = null }
+        if (previousRoute == AppRoute.Series && currentRoute != AppRoute.Series && currentRoute != AppRoute.SeriesDetail) { selectedSeriesCategory = null; lastSeriesIndex = 0; pendingSeriesGoTo = null }
         if (previousRoute == AppRoute.CatchUp && currentRoute != AppRoute.CatchUp) { selectedCatchUpDateKey = null }
         if (previousRoute == AppRoute.Music && currentRoute != AppRoute.Music) { selectedMusicCategory = null; musicViewModel.selectArtist(null) }
         // Always dismiss search keyboard when changing routes
@@ -425,6 +425,8 @@ fun MainScreen(
         if (currentRoute == AppRoute.Home && !isFirstLoad) homePageViewModel.refreshIfStale()
         val realPreviousRoute = previousRoute
         previousRoute = currentRoute
+        if (realPreviousRoute == AppRoute.MovieDetail  && currentRoute == AppRoute.Movies) movieRestoreTick++
+        if (realPreviousRoute == AppRoute.SeriesDetail && currentRoute == AppRoute.Series) seriesRestoreTick++
 
         // ── Classic mode ──────────────────────────────────────────────────────
         val isSettingsSubRoute = currentRoute.isSettings

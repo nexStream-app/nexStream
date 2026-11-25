@@ -488,6 +488,12 @@ fun MoviesScreen(
                                             color = sTheme.categoryText.copy(alpha = 0.6f)
                                         )
                                     }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text  = "${movies.size}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = sTheme.categoryText.copy(alpha = 0.5f)
+                                    )
                                 }
                                 TextButton(
                                     onClick = { showSortDialog = true },
@@ -569,8 +575,8 @@ fun MoviesScreen(
                                         Brush.verticalGradient(
                                             0.0f to bgColor.copy(alpha = 0.45f),
                                             0.4f to bgColor.copy(alpha = 0.65f),
-                                            0.7f to bgColor.copy(alpha = 0.90f),
-                                            1.0f to bgColor.copy(alpha = 0.98f)
+                                            0.7f to bgColor.copy(alpha = 0.80f),
+                                            1.0f to bgColor.copy(alpha = 0.75f)
                                         )
                                     )
                                 )
@@ -589,28 +595,6 @@ fun MoviesScreen(
                                 )
                                 // 4. cards bottom
                                 Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = when (selectedCategory) {
-                                                "__favourites__" -> "Favourites"
-                                                "__recent__"     -> "Recently Added"
-                                                null             -> "All movies"
-                                                else             -> selectedCategory
-                                            },
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = sTheme.categoryText.copy(alpha = 0.7f)
-                                        )
-                                        Spacer(Modifier.weight(1f))
-                                        Text(
-                                            text = "${focusedIndex + 1} / ${movies.size}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = sTheme.categoryText.copy(alpha = 0.5f)
-                                        )
-                                    }
-                                    HorizontalDivider(color = sTheme.divider)
                                     AndroidView(
                                         factory = { ctx ->
                                             PosterGridView(ctx).also { gridViewRef = it; onGridViewReady(it) }.apply {

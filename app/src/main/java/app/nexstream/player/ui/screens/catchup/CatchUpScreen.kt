@@ -544,8 +544,8 @@ fun CatchUpScreen(
                             Brush.verticalGradient(
                                 0.0f to bgColor.copy(alpha = 0.45f),
                                 0.4f to bgColor.copy(alpha = 0.65f),
-                                0.7f to bgColor.copy(alpha = 0.90f),
-                                1.0f to bgColor.copy(alpha = 0.98f)
+                                0.7f to bgColor.copy(alpha = 0.80f),
+                                1.0f to bgColor.copy(alpha = 0.75f)
                             )
                         )
                     )
@@ -559,17 +559,6 @@ fun CatchUpScreen(
                     )
                     // 4. cards bottom
                     Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text  = "${focusedIndex + 1} / ${filteredProgrammes.size}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = LocalNexStreamTheme.current.sidebar.categoryText.copy(alpha = 0.5f)
-                            )
-                        }
-                        HorizontalDivider(color = LocalNexStreamTheme.current.sidebar.divider)
                         androidx.compose.ui.viewinterop.AndroidView(
                             factory = { ctx ->
                                 app.nexstream.player.ui.components.PosterGridView(ctx).also { gridViewRef.value = it; onGridViewReady(it) }.apply {
