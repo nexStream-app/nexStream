@@ -79,6 +79,7 @@ function dsgEnsureSchema(PDO $db): void {
         'scraped_run_id'     => "BIGINT NULL",
         'channel_group_hint' => "VARCHAR(100) NULL",
         'last_scraped_date'  => "DATE NULL",
+        'first_seen_at'      => "DATETIME NULL",
     ];
     foreach ($newCols as $col => $def) {
         try { $db->exec("ALTER TABLE sports_listings ADD COLUMN $col $def"); }
@@ -1029,12 +1030,12 @@ function dsgUpsertEvents(PDO $db, array $events, int $runId): array {
             (sport_category, sport_logo_url, event_name, time_uk, time_et, channels,
              event_date, source_category, group_name, start_utc, end_utc,
              content_hash, format_matched, is_replay, scraped_run_id, channel_group_hint,
-             last_scraped_date)
+             last_scraped_date, first_seen_at)
         VALUES
             (?, '', ?, ?, '', ?,
              ?, ?, ?, ?, ?,
              ?, ?, ?, ?, ?,
-             CURDATE())
+             CURDATE(), NOW())
         ON DUPLICATE KEY UPDATE
             sport_category     = VALUES(sport_category),
             event_name         = VALUES(event_name),
@@ -1050,6 +1051,7 @@ function dsgUpsertEvents(PDO $db, array $events, int $runId): array {
             scraped_run_id     = VALUES(scraped_run_id),
             channel_group_hint = VALUES(channel_group_hint),
             last_scraped_date  = CURDATE()
+            -- first_seen_at intentionally excluded: preserves the original insert time
     ");
 
     $inserted = 0; $stale = 0;
@@ -1173,6 +1175,8 @@ function runSportsScrape(bool $verbose = false, int $requestDelayUs = -1): array
             // Remove events from previous runs that were not refreshed (vanished from site)
             $db->prepare("DELETE FROM sports_listings WHERE scraped_run_id < ? AND scraped_run_id IS NOT NULL")
                ->execute([$runId]);
+            // Timestamp-less events are aged out at the API layer (first_seen_at > 24h filter),
+            // not here — the scraped_run_id deletion above already removes events gone from the page.
             // Remove old unmatched block logs
             $db->exec("DELETE FROM sports_unmatched_blocks WHERE logged_at < DATE_SUB(NOW(), INTERVAL 7 DAY)");
             // Remove very old listings

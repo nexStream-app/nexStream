@@ -49,6 +49,14 @@ if ($category !== null && $category !== '') {
 }
 if (!$replay) {
     $where[] = '(is_replay = 0 OR is_replay IS NULL)';
+    // Exclude events whose start time is known and more than 8 hours in the past
+    // (unless end_utc shows the event is still running). Prevents stale "live" games
+    // persisting when the source page hasn't been updated.
+    $where[] = '(start_utc IS NULL OR start_utc >= DATE_SUB(NOW(), INTERVAL 8 HOUR) OR (end_utc IS NOT NULL AND end_utc >= NOW()))';
+    // Timestamp-less events (no start_utc) are aged out after 24h: if the source page is stale
+    // the scraper keeps refreshing them in the DB, but we stop showing them after 24h so a game
+    // that ended but was never removed from the source doesn't persist indefinitely in the app.
+    $where[] = '(start_utc IS NOT NULL OR first_seen_at IS NULL OR first_seen_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR))';
 }
 
 $whereSQL = 'WHERE ' . implode(' AND ', $where);

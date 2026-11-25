@@ -558,7 +558,7 @@ fun SeriesScreen(
                             val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
                             val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
                             val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))) {
                                 // 1. background image
                                 if (!heroUrl.isNullOrBlank()) {
                                     AsyncImage(

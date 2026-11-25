@@ -229,13 +229,13 @@ fun SeriesDetailScreen(
     val trailerCount       = if (hasTrailer) 1 else 0
     val hasGoToSeries      = onGoToSeries != null
     val removeRecentBtnCount = if (onRemoveFromRecent != null) 1 else 0
-    val removeRecentBtnIdx = if (onRemoveFromRecent != null) 1 else -1
-    val goToSeriesIdx      = if (hasGoToSeries) 1 + removeRecentBtnCount else -1
-    val seasonBaseIdx      = 1 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0)
+    val removeRecentBtnIdx = if (onRemoveFromRecent != null) 2 else -1
+    val goToSeriesIdx      = if (hasGoToSeries) 2 + removeRecentBtnCount else -1
+    val seasonBaseIdx      = 2 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0)
     val trailerBtnIdx      = if (hasTrailer) seasonBaseIdx + (if (hasMultiSeason) 1 else 0) else -1
-    val barButtonCount     = 1 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0) + (if (hasMultiSeason) 1 else 0) + trailerCount
+    val barButtonCount     = 2 + removeRecentBtnCount + (if (hasGoToSeries) 1 else 0) + (if (hasMultiSeason) 1 else 0) + trailerCount
 
-    var selectedButton  by remember { mutableStateOf(if (hasMultiSeason) seasonBaseIdx else 0) }
+    var selectedButton  by remember { mutableStateOf(if (hasMultiSeason) seasonBaseIdx else 1) }
     var pressedButton   by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(barButtonCount) {
@@ -311,7 +311,7 @@ fun SeriesDetailScreen(
     LaunchedEffect(seasons) {
         if (seasons.isEmpty()) return@LaunchedEffect
         kotlinx.coroutines.delay(80)
-        selectedButton = if (hasMultiSeason) seasonBaseIdx else 0
+        selectedButton = if (hasMultiSeason) seasonBaseIdx else 1
         if (episodesForSeason.isNotEmpty() && !isContentRestricted) {
             inGrid = true
             val target = defaultIndex.coerceIn(0, episodesForSeason.lastIndex)
@@ -618,7 +618,8 @@ function onYouTubeIframeAPIReady(){
                                     delay(120)
                                     pressedButton = null
                                     when {
-                                        btn == 0 -> onToggleWatchlist()
+                                        btn == 0 -> onBack()
+                                        btn == 1 -> onToggleWatchlist()
                                         btn == removeRecentBtnIdx && removeRecentBtnIdx >= 0 -> { onRemoveFromRecent?.invoke(); onBack() }
                                         btn == goToSeriesIdx && hasGoToSeries -> onGoToSeries?.invoke()
                                         btn == seasonBaseIdx && hasMultiSeason -> seasonDropdownExpanded = true
@@ -842,10 +843,18 @@ function onYouTubeIframeAPIReady(){
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SeriesDetailActionPill(
-                                    icon      = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                    label     = if (isBookmarked) "Remove" else "My List",
+                                    icon      = Icons.Default.ArrowBack,
+                                    label     = "Back",
                                     selected  = !inGrid && selectedButton == 0,
                                     isPressed = pressedButton == 0,
+                                    accent    = accent,
+                                    onClick   = onBack,
+                                )
+                                SeriesDetailActionPill(
+                                    icon      = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                    label     = if (isBookmarked) "Remove" else "My List",
+                                    selected  = !inGrid && selectedButton == 1,
+                                    isPressed = pressedButton == 1,
                                     accent    = accent,
                                     onClick   = onToggleWatchlist,
                                 )

@@ -527,7 +527,7 @@ fun CatchUpScreen(
                 LaunchedEffect(selectedDateKey) {
                     gridViewRef.value?.scrollToIndex(0)
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))) {
                     // 1. background image
                     if (!heroUrl.isNullOrBlank()) {
                         AsyncImage(

@@ -853,6 +853,7 @@ private fun CategoryPanel(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .clip(RoundedCornerShape(topEnd = 12.dp))
             .background(sTheme.panelBackground)
             .focusRequester(panelFR)
             .onFocusChanged { fs -> onPanelFocusChanged(fs.hasFocus) }
@@ -916,7 +917,7 @@ private fun CategoryPanel(
                         onRequestContentFocus = onRequestContentFocus,
                         onRequestRailFocus    = onRequestRailFocus,
                         onFocused             = { onPanelFocusChanged(true) },
-                        onClick               = { onFavouritesSelected() }
+                        onClick               = { onFavouritesSelected(); if (!isAndroidTV) onRequestContentFocus() }
                     )
                 }
                 if (showRecentlyAdded) {
@@ -928,7 +929,7 @@ private fun CategoryPanel(
                             onRequestContentFocus = onRequestContentFocus,
                             onRequestRailFocus    = onRequestRailFocus,
                             onFocused             = { onPanelFocusChanged(true) },
-                            onClick               = { onRecentlyAddedSelected() }
+                            onClick               = { onRecentlyAddedSelected(); if (!isAndroidTV) onRequestContentFocus() }
                         )
                     }
                 }
@@ -944,7 +945,7 @@ private fun CategoryPanel(
                         onRequestContentFocus = onRequestContentFocus,
                         onRequestRailFocus    = onRequestRailFocus,
                         onFocused             = { onPanelFocusChanged(true) },
-                        onClick               = { onCategorySelected(grpKey) }
+                        onClick               = { onCategorySelected(grpKey); if (!isAndroidTV) onRequestContentFocus() }
                     )
                 }
             }
@@ -957,7 +958,7 @@ private fun CategoryPanel(
                     onRequestRailFocus    = onRequestRailFocus,
                     onFocused             = { onPanelFocusChanged(true) },
                     onDoubleClick         = if (supportsKeyboardSearch) { { onSearchRequest() } } else { {} },
-                    onClick               = { onCategorySelected(null) }
+                    onClick               = { onCategorySelected(null); if (!isAndroidTV) onRequestContentFocus() }
                 )
             }
             itemsIndexed(categories, key = { idx, cat -> "${idx}_${cat}" }) { _, cat ->
@@ -971,7 +972,7 @@ private fun CategoryPanel(
                     onRequestRailFocus    = onRequestRailFocus,
                     onFocused             = { onPanelFocusChanged(true) },
                     onDoubleClick         = if (supportsKeyboardSearch) { { onSearchRequest() } } else { {} },
-                    onClick               = { onCategorySelected(cat) }
+                    onClick               = { onCategorySelected(cat); if (!isAndroidTV) onRequestContentFocus() }
                 )
             }
         }
@@ -1428,6 +1429,7 @@ private fun SettingsPanel(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .clip(RoundedCornerShape(topEnd = 12.dp))
             .background(sTheme.panelBackground)
             .focusRequester(panelFR)
             .onFocusChanged { fs -> onPanelFocusChanged(fs.hasFocus) }
@@ -1556,6 +1558,8 @@ private fun CatchUpDatePanel(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .clip(RoundedCornerShape(topEnd = 12.dp))
+            .background(sTheme.panelBackground)
             .then(Modifier.focusRequester(panelFR))
             .onFocusChanged { fs: androidx.compose.ui.focus.FocusState -> onPanelFocusChanged(fs.hasFocus) }
     ) {
