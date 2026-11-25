@@ -279,6 +279,7 @@ fun CatchUpScreen(
     selectedDateKey:    String?,
     onPlayTimeshift:    (streamUrl: String, programmeName: String, subtitle: String, description: String, durationMs: Long) -> Unit,
     onGridViewReady:    (app.nexstream.player.ui.components.PosterGridView?) -> Unit = {},
+    onItemFocused:      (Int) -> Unit = {},
     onContentFocused:   () -> Unit = {},  // called when grid receives focus — MainScreen sets zone=CONTENT
     onRequestSidebarFocus: () -> Unit = {},
     onDialogOpen:       (Boolean) -> Unit = {},
@@ -578,6 +579,7 @@ fun CatchUpScreen(
                                         }
                                         override fun onItemFocused(index: Int) {
                                             focusedIndex = index
+                                            onItemFocused(index)
                                             onContentFocused()
                                         }
                                         override fun onLeftEdge()  { onRequestSidebarFocus() }

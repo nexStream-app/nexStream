@@ -184,7 +184,7 @@ fun CatchUpDetailScreen(
             .sortedByDescending { it.startTime }
     }
 
-    val barButtonCount   = 1  // 0 = My List
+    val barButtonCount   = 2  // 0 = Back, 1 = My List
     var selectedButton   by remember { mutableIntStateOf(0) }
     var pressedButton    by remember { mutableStateOf<Int?>(null) }
     var inGrid           by remember { mutableStateOf(false) }
@@ -384,7 +384,7 @@ fun CatchUpDetailScreen(
                                     pressedButton = btn
                                     scope.launch {
                                         kotlinx.coroutines.delay(120); pressedButton = null
-                                        when (btn) { 0 -> onToggleWatchlist() }
+                                        when (btn) { 0 -> onBack(); 1 -> onToggleWatchlist() }
                                     }
                                     true
                                 } else {
@@ -424,10 +424,18 @@ fun CatchUpDetailScreen(
                     verticalAlignment     = Alignment.CenterVertically,
                 ) {
                     CdPill(
-                        icon       = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                        label      = if (isBookmarked) "Remove from My List" else "My List",
+                        icon       = Icons.Default.ArrowBack,
+                        label      = "Back",
                         isSelected = !inGrid && selectedButton == 0,
                         isPressed  = pressedButton == 0,
+                        accent     = accent,
+                        onClick    = onBack,
+                    )
+                    CdPill(
+                        icon       = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        label      = if (isBookmarked) "Remove from My List" else "My List",
+                        isSelected = !inGrid && selectedButton == 1,
+                        isPressed  = pressedButton == 1,
                         accent     = accent,
                         onClick    = onToggleWatchlist,
                     )

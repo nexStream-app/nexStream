@@ -216,8 +216,9 @@ fun MainScreen(
     var playerClosedFromRoute by remember { mutableStateOf<AppRoute?>(null) }
     var currentCatchupDuration by rememberSaveable { mutableStateOf(0L) }
 
-    var lastMovieIndex  by rememberSaveable { mutableStateOf(0) }
-    var lastSeriesIndex by rememberSaveable { mutableStateOf(0) }
+    var lastMovieIndex   by rememberSaveable { mutableStateOf(0) }
+    var lastSeriesIndex  by rememberSaveable { mutableStateOf(0) }
+    var lastCatchUpIndex by rememberSaveable { mutableStateOf(0) }
     var selectedCatchUpChannel  by remember { mutableStateOf<ChannelEntity?>(null) }
     var selectedCatchUpDateKey  by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(catchUpChannels.size) {
@@ -416,7 +417,7 @@ fun MainScreen(
         // Category cleanup — same for both UI modes
         if (previousRoute == AppRoute.Movies && currentRoute != AppRoute.Movies && currentRoute != AppRoute.MovieDetail) { selectedMovieCategory = null; lastMovieIndex = 0; pendingMovieGoTo = null }
         if (previousRoute == AppRoute.Series && currentRoute != AppRoute.Series && currentRoute != AppRoute.SeriesDetail) { selectedSeriesCategory = null; lastSeriesIndex = 0; pendingSeriesGoTo = null }
-        if (previousRoute == AppRoute.CatchUp && currentRoute != AppRoute.CatchUp) { selectedCatchUpDateKey = null }
+        if (previousRoute == AppRoute.CatchUp && currentRoute != AppRoute.CatchUp && currentRoute != AppRoute.CatchUpDetail) { selectedCatchUpDateKey = null }
         if (previousRoute == AppRoute.Music && currentRoute != AppRoute.Music) { selectedMusicCategory = null; musicViewModel.selectArtist(null) }
         // Always dismiss search keyboard when changing routes
         showMovieSearch = false; showSeriesSearch = false
@@ -425,8 +426,9 @@ fun MainScreen(
         if (currentRoute == AppRoute.Home && !isFirstLoad) homePageViewModel.refreshIfStale()
         val realPreviousRoute = previousRoute
         previousRoute = currentRoute
-        if (realPreviousRoute == AppRoute.MovieDetail  && currentRoute == AppRoute.Movies) movieRestoreTick++
-        if (realPreviousRoute == AppRoute.SeriesDetail && currentRoute == AppRoute.Series) seriesRestoreTick++
+        if (realPreviousRoute == AppRoute.MovieDetail   && currentRoute == AppRoute.Movies)  movieRestoreTick++
+        if (realPreviousRoute == AppRoute.SeriesDetail  && currentRoute == AppRoute.Series)  seriesRestoreTick++
+        if (realPreviousRoute == AppRoute.CatchUpDetail && currentRoute == AppRoute.CatchUp) catchUpRestoreTick++
 
         // ── Classic mode ──────────────────────────────────────────────────────
         val isSettingsSubRoute = currentRoute.isSettings
@@ -486,8 +488,9 @@ fun MainScreen(
     }
     // Classic: content → panel or rail
     BackHandler(enabled = zone == Zone.CONTENT && !isDialogOpen) {
-        if (currentRoute == AppRoute.Movies) { lastMovieIndex = 0; movieGridViewRef?.scrollToIndex(0); pendingMovieGoTo = null }
-        if (currentRoute == AppRoute.Series) { lastSeriesIndex = 0; seriesGridViewRef?.scrollToIndex(0); pendingSeriesGoTo = null }
+        if (currentRoute == AppRoute.Movies)  { lastMovieIndex = 0; movieGridViewRef?.scrollToIndex(0); pendingMovieGoTo = null }
+        if (currentRoute == AppRoute.Series)  { lastSeriesIndex = 0; seriesGridViewRef?.scrollToIndex(0); pendingSeriesGoTo = null }
+        if (currentRoute == AppRoute.CatchUp) { lastCatchUpIndex = 0; catchUpGridViewRef?.scrollToIndex(0) }
         movieGridViewRef?.blockFocus(); seriesGridViewRef?.blockFocus(); catchUpGridViewRef?.blockFocus()
         if (selectedMovieCategory == "__favourites__" || selectedMovieCategory == "__recent__") selectedMovieCategory = null
         if (selectedSeriesCategory == "__favourites__" || selectedSeriesCategory == "__recent__") selectedSeriesCategory = null
@@ -530,8 +533,9 @@ fun MainScreen(
     LaunchedEffect(catchUpRestoreTick) {
         if (catchUpRestoreTick == 0) return@LaunchedEffect
         zone = Zone.CONTENT; kotlinx.coroutines.delay(100)
-        if (catchUpGridViewRef?.requestItemFocusNow(0) != true) {
-            kotlinx.coroutines.delay(200); catchUpGridViewRef?.requestItemFocus(0)
+        if (catchUpGridViewRef?.requestItemFocusNow(lastCatchUpIndex) != true) {
+            catchUpGridViewRef?.scrollToIndexTop(lastCatchUpIndex)
+            kotlinx.coroutines.delay(200); catchUpGridViewRef?.requestItemFocus(lastCatchUpIndex)
         }
     }
 
@@ -545,7 +549,8 @@ fun MainScreen(
     val sharedOnEpgFocusRequestReady: ((() -> Unit)?) -> Unit = { epgFocusRequest = it }
     val sharedOnDialogOpen: (Boolean) -> Unit = { isDialogOpen = it }
     val sharedOnPendingEpgChannelConsumed: () -> Unit = { pendingEpgChannelName = null }
-    val sharedOnMovieIndexChange: (Int) -> Unit = { lastMovieIndex = it }
+    val sharedOnMovieIndexChange:   (Int) -> Unit = { lastMovieIndex   = it }
+    val sharedOnCatchUpIndexChange: (Int) -> Unit = { lastCatchUpIndex = it }
     val sharedOnMovieGridViewReady: (PosterGridView?) -> Unit = { movieGridViewRef = it }
     val sharedOnMovieCategoryChange: (String?) -> Unit = { selectedMovieCategory = it }
     val sharedOnSilentMovieFilterConsumed: () -> Unit = { pendingMovieGoTo = null }
@@ -893,6 +898,7 @@ fun MainScreen(
                 onKeyboardSeriesDismissedEmpty = sharedOnKeyboardSeriesDismissedEmpty,
                 onDownloadEpisode           = sharedOnDownloadEpisode,
                 onCatchUpGridViewReady           = sharedOnCatchUpGridViewReady,
+                onCatchUpIndexChange             = sharedOnCatchUpIndexChange,
                 onDownloadCatchUp                = sharedOnDownloadCatchUp,
                 onKeyboardCatchUpDismissed       = sharedOnKeyboardCatchUpDismissed,
                 onKeyboardCatchUpDismissedEmpty  = sharedOnKeyboardCatchUpDismissedEmpty,
@@ -1129,6 +1135,7 @@ private fun ClassicMainLayout(
     onKeyboardSeriesDismissedEmpty: () -> Unit = {},
     onDownloadEpisode: (String, String) -> Unit,
     onCatchUpGridViewReady: (PosterGridView?) -> Unit,
+    onCatchUpIndexChange: (Int) -> Unit,
     onDownloadCatchUp: (String, String) -> Unit,
     onKeyboardCatchUpDismissed: () -> Unit,
     onKeyboardCatchUpDismissedEmpty: () -> Unit = {},
@@ -1433,6 +1440,7 @@ private fun ClassicMainLayout(
             onKeyboardSeriesDismissedEmpty = onKeyboardSeriesDismissedEmpty,
             onDownloadEpisode      = onDownloadEpisode,
             onCatchUpGridViewReady = onCatchUpGridViewReady,
+            onCatchUpIndexChange   = onCatchUpIndexChange,
             onCatchUpDateChange    = onCatchUpDateChange,
             onKeyboardCatchUpDismissed      = onKeyboardCatchUpDismissed,
             onKeyboardCatchUpDismissedEmpty = onKeyboardCatchUpDismissedEmpty,
@@ -1630,6 +1638,7 @@ private fun MainContentArea(
     onKeyboardSeriesDismissedEmpty: () -> Unit = {},
     onDownloadEpisode: (String, String) -> Unit,
     onCatchUpGridViewReady: (PosterGridView?) -> Unit,
+    onCatchUpIndexChange: (Int) -> Unit,
     onCatchUpDateChange: (String?) -> Unit,
     onKeyboardCatchUpDismissed: () -> Unit,
     onKeyboardCatchUpDismissedEmpty: () -> Unit = {},
@@ -1875,6 +1884,7 @@ private fun MainContentArea(
             AppRoute.CatchUp -> CatchUpScreen(
                 catchUpChannels       = catchUpChannels,
                 onGridViewReady       = onCatchUpGridViewReady,
+                onItemFocused         = onCatchUpIndexChange,
                 onContentFocused      = { if (zone == Zone.PANEL || zone == Zone.CONTENT) onZoneContent() },
                 onRequestSidebarFocus = { if (sidebarPanelExpanded) onPanelBack() else onRailBack() },
                 onDialogOpen          = onDialogOpen,
