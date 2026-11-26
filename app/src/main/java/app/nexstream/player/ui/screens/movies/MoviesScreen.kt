@@ -146,8 +146,9 @@ fun MoviesScreen(
     val isLoadingVod by viewModel.repository.isLoadingVOD.collectAsState()
     val vodLoaded by viewModel.vodLoadedCount.collectAsState()
     val vodTotal by viewModel.vodTotalCount.collectAsState()
-    var movieWithDetails   by remember { mutableStateOf<MovieEntity?>(null) }
-    var isLoadingDetails   by remember { mutableStateOf(false) }
+    var movieWithDetails      by remember { mutableStateOf<MovieEntity?>(null) }
+    var focusedMovieDetails  by remember { mutableStateOf<MovieEntity?>(null) }
+    var isLoadingDetails     by remember { mutableStateOf(false) }
     var glassRestoreIndex  by remember { mutableStateOf(0) }
     var glassRestoreTick   by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -261,6 +262,19 @@ fun MoviesScreen(
     val context = LocalContext.current
 
     val movies = allMovies
+
+    LaunchedEffect(focusedIndex) {
+        focusedMovieDetails = null
+        val movie = movies.getOrNull(focusedIndex) ?: return@LaunchedEffect
+        if (!movie.plot.isNullOrBlank() && !movie.cast.isNullOrBlank()) return@LaunchedEffect
+        kotlinx.coroutines.delay(400)
+        if (movies.getOrNull(focusedIndex)?.id != movie.id) return@LaunchedEffect
+        val details = viewModel.repository.getMovieDetails(
+            playlistId = movie.playlistId,
+            vodId = movie.id.removePrefix("${movie.playlistId}-")
+        )
+        if (details != null && movies.getOrNull(focusedIndex)?.id == movie.id) focusedMovieDetails = details
+    }
 
     var gridViewRef by remember { mutableStateOf<PosterGridView?>(null) }
     // Always-current ref for use inside factory lambdas (avoids stale closure capture)
@@ -564,7 +578,8 @@ fun MoviesScreen(
                                         model = ImageRequest.Builder(LocalContext.current).data(heroUrl).crossfade(true).build(),
                                         contentDescription = null,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.TopCenter
                                     )
                                 } else {
                                     Box(Modifier.fillMaxSize().background(bgColor))
@@ -581,16 +596,20 @@ fun MoviesScreen(
                                     )
                                 )
                                 // 3. text info top-left
+                                val heroExtra = focusedMovieDetails
                                 ContentHeroPanel(
                                     name          = focusedMovie?.name,
-                                    year          = focusedMovie?.releaseDate?.take(4),
-                                    duration      = focusedMovie?.duration,
-                                    genre         = focusedMovie?.genre,
-                                    certification = focusedMovie?.certification,
-                                    rating        = focusedMovie?.rating?.toDoubleOrNull()?.let { "%.1f".format(it) } ?: focusedMovie?.rating,
-                                    cast          = focusedMovie?.cast,
-                                    director      = focusedMovie?.director,
-                                    plot          = focusedMovie?.plot,
+                                    year          = (heroExtra?.releaseDate ?: focusedMovie?.releaseDate)?.take(4),
+                                    duration      = heroExtra?.duration ?: focusedMovie?.duration,
+                                    genre         = heroExtra?.genre ?: focusedMovie?.genre,
+                                    certification = heroExtra?.certification ?: focusedMovie?.certification,
+                                    rating        = run {
+                                        val r = heroExtra?.rating ?: focusedMovie?.rating
+                                        r?.toDoubleOrNull()?.let { "%.1f".format(it) } ?: r
+                                    },
+                                    cast          = heroExtra?.cast ?: focusedMovie?.cast,
+                                    director      = heroExtra?.director ?: focusedMovie?.director,
+                                    plot          = heroExtra?.plot ?: focusedMovie?.plot,
                                     modifier      = Modifier.align(Alignment.TopStart).fillMaxWidth(0.65f)
                                 )
                                 // 4. cards bottom

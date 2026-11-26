@@ -534,7 +534,8 @@ fun CatchUpScreen(
                             model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(heroUrl).crossfade(true).build(),
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
+                            alignment = androidx.compose.ui.Alignment.TopCenter
                         )
                     } else {
                         Box(Modifier.fillMaxSize().background(bgColor))

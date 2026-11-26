@@ -565,7 +565,8 @@ fun SeriesScreen(
                                         model = ImageRequest.Builder(LocalContext.current).data(heroUrl).crossfade(true).build(),
                                         contentDescription = null,
                                         modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.TopCenter
                                     )
                                 } else {
                                     Box(Modifier.fillMaxSize().background(bgColor))

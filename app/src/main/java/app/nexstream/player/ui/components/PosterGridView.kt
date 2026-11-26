@@ -174,7 +174,7 @@ class PosterGridView @JvmOverloads constructor(
     private var edgeFired = false
 
     private val posterAdapter = PosterAdapter(
-        onItemClick     = { item, idx -> callbacks?.onItemClick(item, idx) },
+        onItemClick     = { item, idx -> setVisualFocus(idx); callbacks?.onItemClick(item, idx) },
         onItemLongClick = { item, idx -> callbacks?.onItemLongClick(item, idx) },
         onItemFocused   = { idx ->
             focusedIndex = idx
@@ -360,6 +360,15 @@ class PosterGridView @JvmOverloads constructor(
         (recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
             ?.scrollToPositionWithOffset(index, 0)
             ?: recyclerView.scrollToPosition(index)
+    }
+
+    fun setVisualFocus(index: Int) {
+        for (i in 0 until recyclerView.childCount) {
+            val vh = recyclerView.getChildViewHolder(recyclerView.getChildAt(i)) as? PosterAdapter.VH
+            vh?.view?.setFocused(false, primaryColor)
+        }
+        val vh = recyclerView.findViewHolderForAdapterPosition(index) as? PosterAdapter.VH
+        vh?.view?.setFocused(true, primaryColor)
     }
 
     fun requestItemFocus(index: Int) {

@@ -121,8 +121,8 @@ fun MovieDetailScreen(
 
     val hasProgress = resumePosition > 0L
     val hasGoToMovies = onGoToMovies != null
-    val buttonCount = (if (hasProgress) 4 else 3) + (if (hasGoToMovies) 1 else 0)
-    var selectedButton by remember { mutableStateOf(if (hasProgress) 3 else 2) }
+    val buttonCount = (if (hasProgress) 5 else 4) + (if (hasGoToMovies) 1 else 0)
+    var selectedButton by remember { mutableStateOf(if (hasProgress) 4 else 3) }
     val screenFocus = remember { FocusRequester() }
 
     var showStorageInfo by remember { mutableStateOf(false) }
@@ -317,6 +317,7 @@ fun MovieDetailScreen(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
             .focusRequester(screenFocus)
             .focusable()
             .onKeyEvent { keyEvent ->
@@ -326,11 +327,12 @@ fun MovieDetailScreen(
                         Key.DirectionRight -> { selectedButton = (selectedButton + 1) % buttonCount; true }
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
                             when (selectedButton) {
-                                0 -> onToggleWatchlist()
-                                1 -> { movieSizeBytes = null; availableBytes = 0L; showStorageInfo = true }
-                                2 -> onPlay(0)
-                                3 -> if (hasProgress) onPlay(resumePosition) else onGoToMovies?.invoke()
-                                4 -> onGoToMovies?.invoke()
+                                0 -> onBack()
+                                1 -> onToggleWatchlist()
+                                2 -> { movieSizeBytes = null; availableBytes = 0L; showStorageInfo = true }
+                                3 -> onPlay(0)
+                                4 -> if (hasProgress) onPlay(resumePosition) else onGoToMovies?.invoke()
+                                5 -> onGoToMovies?.invoke()
                             }
                             true
                         }
@@ -411,25 +413,33 @@ fun MovieDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 0 = My List
+                // 0 = Back
+                MovieDetailActionPill(
+                    icon      = Icons.Default.ArrowBack,
+                    label     = "Back",
+                    isSelected = selectedButton == 0,
+                    accent    = accent,
+                    onClick   = onBack
+                )
+                // 1 = My List
                 MovieDetailActionPill(
                     icon      = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                     label     = if (isBookmarked) "Remove" else "My List",
-                    isSelected = selectedButton == 0,
+                    isSelected = selectedButton == 1,
                     accent    = accent,
                     onClick   = onToggleWatchlist
                 )
-                // 1 = Download
+                // 2 = Download
                 MovieDetailActionPill(
                     icon      = Icons.Default.Download,
                     label     = "Download",
-                    isSelected = selectedButton == 1,
+                    isSelected = selectedButton == 2,
                     accent    = accent,
                     onClick   = { movieSizeBytes = null; availableBytes = 0L; showStorageInfo = true }
                 )
-                // Go to Movies (index 3 or 4)
+                // Go to Movies (index 4 or 5)
                 if (hasGoToMovies) {
-                    val goToIdx = if (hasProgress) 4 else 3
+                    val goToIdx = if (hasProgress) 5 else 4
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlaylistPlay,
                         label     = "Go to Movies",
@@ -440,28 +450,28 @@ fun MovieDetailScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 if (hasProgress) {
-                    // 2 = Start Over
+                    // 3 = Start Over
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlayArrow,
                         label     = "Start Over",
-                        isSelected = selectedButton == 2,
+                        isSelected = selectedButton == 3,
                         accent    = accent,
                         onClick   = { onPlay(0) }
                     )
-                    // 3 = Resume (default)
+                    // 4 = Resume (default)
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlayArrow,
                         label     = "Resume",
-                        isSelected = selectedButton == 3,
+                        isSelected = selectedButton == 4,
                         accent    = accent,
                         onClick   = { onPlay(resumePosition) }
                     )
                 } else {
-                    // 2 = Play Movie (default)
+                    // 3 = Play Movie (default)
                     MovieDetailActionPill(
                         icon      = Icons.Default.PlayArrow,
                         label     = "Play Movie",
-                        isSelected = selectedButton == 2,
+                        isSelected = selectedButton == 3,
                         accent    = accent,
                         onClick   = { onPlay(0) }
                     )

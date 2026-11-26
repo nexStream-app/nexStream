@@ -123,6 +123,7 @@
 -dontwarn app.nexstream.player.service.**
 -dontwarn app.nexstream.player.R$font
 -keep class app.nexstream.player.subtitle.** { *; }
+-dontwarn app.nexstream.player.subtitle.**
 -dontwarn com.google.android.gms.base.R$color
 -dontwarn com.google.android.gms.base.R$drawable
 -dontwarn com.google.android.gms.base.R$string
